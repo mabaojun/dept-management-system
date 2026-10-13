@@ -112,3 +112,60 @@ export interface AiConfigOut {
   api_key_tail: string
   mock_mode: boolean
 }
+
+// ── 个人 AI 配置 ──
+export interface MyAiConfigOut {
+  base_url: string
+  model: string
+  mock_mode: boolean
+  using_personal: boolean
+  personal_api_key_set: boolean
+  personal_api_key_tail: string
+  personal_base_url: string
+  personal_model: string
+}
+
+// ── 知识库 ──
+export interface KnowledgeFileOut {
+  id: number
+  original_name: string
+  size: number
+  created_at: string
+}
+
+export interface KnowledgeItemOut {
+  id: number
+  title: string
+  category: string
+  content: string
+  creator_id: number
+  creator_name: string
+  summary: string
+  keywords: string[] | null
+  suggested_category: string | null
+  index_kind: string
+  pinned: boolean
+  created_at: string
+  updated_at: string
+  files: KnowledgeFileOut[]
+}
+
+export interface KnowledgePageOut {
+  total: number
+  page: number
+  page_size: number
+  items: KnowledgeItemOut[]
+}
+
+export interface KnowledgeAskOut {
+  answer: string
+  references: { id: number; title: string }[]
+}
+
+// ── 天气 ──
+export interface WeatherCurrentOut {
+  text: string
+  alert: boolean
+  report_date: string | null
+  fetched_at: string | null
+}

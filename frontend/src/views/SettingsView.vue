@@ -65,7 +65,7 @@ onMounted(reload)
         <div class="card-head">
           <span>AI 接口配置</span>
           <el-tag :type="config?.mock_mode ? 'info' : 'success'" effect="plain">
-            {{ config?.mock_mode ? '演示模式（未配置密钥）' : `已连接 · 密钥尾号 ****${config?.api_key_tail}` }}
+            {{ config?.mock_mode ? '演示模式（灶还没开火）' : `已连接 · 密钥尾号 ****${config?.api_key_tail}` }}
           </el-tag>
         </div>
       </template>
@@ -75,7 +75,8 @@ onMounted(reload)
         :closable="false"
         show-icon
         style="margin-bottom: 16px"
-        title="兼容 OpenAI 协议的任意服务商（DeepSeek、通义千问、Kimi 等）。此处配置保存在数据库中，优先于服务器 .env 默认值。"
+        title="后厨统一灶台：兼容 OpenAI 协议的任意服务商（DeepSeek、通义千问、Kimi 等），配置优先于服务器 .env 默认值。"
+        description="每位成员也可以在右上角「我的 AI 配置」里绑定自己的密钥，绑定后自己触发的 AI 功能优先用个人配置，没填的字段自动沿用这里的统一配置。"
       />
 
       <el-form label-width="90px">
@@ -100,7 +101,7 @@ onMounted(reload)
       </el-form>
 
       <p class="muted">
-        未配置 API Key 时，AI 解析与绩效分析返回演示数据，系统其余功能不受影响。
+        统一灶台没开火（未配置 API Key）时，AI 相关功能返回演示数据，系统其余功能照常运转。
       </p>
     </el-card>
   </div>

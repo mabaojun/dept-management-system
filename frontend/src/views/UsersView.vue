@@ -41,7 +41,7 @@ async function submitForm() {
     return ElMessage.warning('请完整填写用户名、密码、姓名')
   }
   await createUser({ ...form.value, username: form.value.username.trim() })
-  ElMessage.success('成员已创建')
+  ElMessage.success('新伙伴已入册～')
   dialogVisible.value = false
   form.value = { username: '', password: '', name: '', role: 'staff' }
   reload()
@@ -92,7 +92,7 @@ onMounted(reload)
   <div>
     <div class="toolbar">
       <div style="flex: 1" />
-      <el-button type="primary" :icon="Plus" @click="dialogVisible = true">新增成员</el-button>
+      <el-button type="primary" :icon="Plus" @click="dialogVisible = true">招个新牛马</el-button>
     </div>
 
     <el-card shadow="never">
@@ -131,7 +131,7 @@ onMounted(reload)
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="新增成员" width="460px">
+    <el-dialog v-model="dialogVisible" title="给草原添个新伙伴" width="460px">
       <el-form label-width="70px">
         <el-form-item label="用户名">
           <el-input v-model="form.username" maxlength="30" />

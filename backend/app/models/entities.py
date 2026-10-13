@@ -106,3 +106,79 @@ class SystemConfig(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(String(512), default="")
+
+
+class KnowledgeItem(Base):
+    """知识库条目：全员零散收集，AI 建立索引，admin 负责编辑/删除/置顶。"""
+
+    __tablename__ = "knowledge_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(200))
+    # 政策 / 产品方案 / 项目 / 流程 / 通知 / 其他
+    category: Mapped[str] = mapped_column(String(32), index=True)
+    content: Mapped[str] = mapped_column(Text, default="")
+    creator_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # AI/规则索引：一句话摘要（列表展示 + 检索）
+    summary: Mapped[str] = mapped_column(Text, default="")
+    # 检索关键词数组
+    keywords: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # AI 分类建议（不覆盖用户所选，仅参考提示）
+    suggested_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # ""=未索引 / "ai"=LLM 索引 / "rule"=规则索引
+    index_kind: Mapped[str] = mapped_column(String(8), default="")
+    # 公告栏置顶：置顶条目在首页公告栏固定显示（仅 admin 可设置）
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    files: Mapped[list["KnowledgeFile"]] = relationship(
+        "KnowledgeFile", back_populates="item", cascade="all, delete-orphan"
+    )
+
+
+class KnowledgeFile(Base):
+    """知识附件：物理文件存 uploads/knowledge/，抽取文本用于 AI 索引与问答。"""
+
+    __tablename__ = "knowledge_files"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    knowledge_id: Mapped[int] = mapped_column(ForeignKey("knowledge_items.id"), index=True)
+    original_name: Mapped[str] = mapped_column(String(255))
+    stored_name: Mapped[str] = mapped_column(String(128))
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    # 抽取文本（截断存储）；不支持抽取的类型为空串
+    content_text: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    item: Mapped[KnowledgeItem] = relationship("KnowledgeItem", back_populates="files")
+
+
+class UserAiConfig(Base):
+    """个人 AI 配置：未设置的项逐字段回退统一配置（DB → .env）。"""
+
+    __tablename__ = "user_ai_configs"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    api_key: Mapped[str] = mapped_column(String(256), default="")
+    base_url: Mapped[str] = mapped_column(String(256), default="")
+    model: Mapped[str] = mapped_column(String(64), default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class WeatherReport(Base):
+    """天气播报：定时脚本每天 0 点/12 点抓取平阴县天气并由 AI 生成规范文本。"""
+
+    __tablename__ = "weather_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    report_date: Mapped[date] = mapped_column(Date, index=True)
+    raw: Mapped[dict] = mapped_column(JSON)  # 原始天气数据
+    text: Mapped[str] = mapped_column(Text)  # AI 规范播报文本
+    # 暴雨/大风/高温/低温/雷电/冰雪/雾霾等特殊天气
+    alert: Mapped[bool] = mapped_column(Boolean, default=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

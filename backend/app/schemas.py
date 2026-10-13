@@ -165,3 +165,84 @@ class DashboardSummary(BaseModel):
     completion_trend: list[dict[str, Any]]
     member_load: list[dict[str, Any]]
     recent_tasks: list[TaskOut]
+
+
+# ── 知识库 ──
+class KnowledgeCreate(BaseModel):
+    title: str
+    category: str
+    content: str = ""
+
+
+class KnowledgeUpdate(BaseModel):
+    title: str | None = None
+    category: str | None = None
+    content: str | None = None
+
+
+class KnowledgePinIn(BaseModel):
+    pinned: bool
+
+
+class KnowledgeFileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    original_name: str
+    size: int
+    created_at: datetime
+
+
+class KnowledgeOut(BaseModel):
+    id: int
+    title: str
+    category: str
+    content: str
+    creator_id: int
+    creator_name: str = ""
+    summary: str
+    keywords: list[str] | None
+    suggested_category: str | None
+    index_kind: str
+    pinned: bool
+    created_at: datetime
+    updated_at: datetime
+    files: list[KnowledgeFileOut]
+
+
+class KnowledgePageOut(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    items: list[KnowledgeOut]
+
+
+class KnowledgeAskIn(BaseModel):
+    question: str
+
+
+class KnowledgeAskOut(BaseModel):
+    answer: str
+    references: list[dict[str, Any]]
+
+
+# ── 个人 AI 配置 ──
+class MyAiConfigOut(BaseModel):
+    # 生效配置（个人非空字段优先，回退统一配置）
+    base_url: str
+    model: str
+    mock_mode: bool
+    using_personal: bool  # 当前是否走个人 API Key
+    # 个人配置现状（空=跟随统一）
+    personal_api_key_set: bool
+    personal_api_key_tail: str
+    personal_base_url: str
+    personal_model: str
+
+
+# ── 天气 ──
+class WeatherCurrentOut(BaseModel):
+    text: str
+    alert: bool
+    report_date: date | None = None
+    fetched_at: datetime | None = None

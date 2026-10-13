@@ -8,3 +8,6 @@ dist/
 .env
 *.tsbuildinfo
 *.tar.gz
+uploads/
+.DS_Store
+*.bak

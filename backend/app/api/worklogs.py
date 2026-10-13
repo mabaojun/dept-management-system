@@ -65,7 +65,7 @@ def parse_worklog(
         raise HTTPException(status_code=404, detail="日志不存在")
     if user.role not in MANAGEMENT_ROLES and log.user_id != user.id:
         raise HTTPException(status_code=403, detail="只能解析自己的日志")
-    log.parsed = ai.parse_worklog(log.content)
+    log.parsed = ai.parse_worklog(log.content, user_id=user.id)
     db.commit()
     db.refresh(log)
     return log

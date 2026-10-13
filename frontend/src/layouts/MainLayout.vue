@@ -2,10 +2,11 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { DataAnalysis, Document, Odometer, Setting, Tickets, User, Monitor, Menu as MenuIcon } from '@element-plus/icons-vue'
+import { DataAnalysis, Document, Odometer, Setting, Tickets, User, Monitor, Collection, Menu as MenuIcon, MagicStick } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { changePassword } from '@/api'
 import { useIsMobile } from '@/composables/useIsMobile'
+import AiSettingsDialog from '@/components/AiSettingsDialog.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -16,12 +17,13 @@ const { isMobile } = useIsMobile()
 const drawerVisible = ref(false)
 
 const menuItems = [
-  { index: '/dashboard', title: '数据看板', icon: Odometer },
-  { index: '/tasks', title: '任务管理', icon: Tickets },
-  { index: '/worklogs', title: '工作日志', icon: Document },
-  { index: '/analysis', title: 'AI 绩效分析', icon: DataAnalysis },
-  { index: '/users', title: '成员管理', icon: User, managerOnly: true },
-  { index: '/settings', title: '系统设置', icon: Setting, adminOnly: true },
+  { index: '/dashboard', title: '战况速览', icon: Odometer },
+  { index: '/tasks', title: '任务猎场', icon: Tickets },
+  { index: '/worklogs', title: '打卡日记', icon: Document },
+  { index: '/analysis', title: 'AI 诸葛亮', icon: DataAnalysis },
+  { index: '/knowledge', title: '草原百宝箱', icon: Collection },
+  { index: '/users', title: '草原名册', icon: User, managerOnly: true },
+  { index: '/settings', title: '后厨重地', icon: Setting, adminOnly: true },
 ]
 
 const visibleItems = menuItems.filter(
@@ -40,6 +42,9 @@ const roleLabel: Record<string, string> = {
 const pwdVisible = ref(false)
 const pwdForm = ref({ old_password: '', new_password: '', confirm: '' })
 const pwdLoading = ref(false)
+
+// ── 个人 AI 配置 ──
+const aiVisible = ref(false)
 
 function openPwdDialog() {
   pwdForm.value = { old_password: '', new_password: '', confirm: '' }
@@ -67,6 +72,8 @@ function onCommand(cmd: string) {
     router.push('/login')
   } else if (cmd === 'password') {
     openPwdDialog()
+  } else if (cmd === 'ai') {
+    aiVisible.value = true
   }
 }
 
@@ -78,17 +85,15 @@ function onMenuSelect() {
 <template>
   <el-container style="height: 100vh">
     <!-- 桌面端固定侧边栏 -->
-    <el-aside v-if="!isMobile" width="220px" style="background: #001529">
+    <el-aside v-if="!isMobile" width="220px" class="sidebar">
       <div class="logo">
-        <el-icon :size="20" color="#7ed957"><Monitor /></el-icon>
+        <el-icon :size="20" color="#a8d08d"><Monitor /></el-icon>
         <span>青青草原牛马管理系统</span>
       </div>
       <el-menu
         :default-active="route.path"
         router
-        background-color="#001529"
-        text-color="#a6adb4"
-        active-text-color="#ffffff"
+        class="sidebar-menu"
         style="border-right: none"
         @select="onMenuSelect"
       >
@@ -97,21 +102,20 @@ function onMenuSelect() {
           <span>{{ item.title }}</span>
         </el-menu-item>
       </el-menu>
+      <div class="sidebar-foot">草原辽阔 · 牛马欢腾</div>
     </el-aside>
 
     <!-- 手机端抽屉侧边栏 -->
     <el-drawer v-if="isMobile" v-model="drawerVisible" direction="ltr" size="220px" :with-header="false">
-      <div style="background: #001529; height: 100%">
+      <div class="sidebar" style="height: 100%">
         <div class="logo">
-          <el-icon :size="20" color="#7ed957"><Monitor /></el-icon>
+          <el-icon :size="20" color="#a8d08d"><Monitor /></el-icon>
           <span style="font-size: 14px">青青草原牛马管理系统</span>
         </div>
         <el-menu
           :default-active="route.path"
           router
-          background-color="#001529"
-          text-color="#a6adb4"
-          active-text-color="#ffffff"
+          class="sidebar-menu"
           style="border-right: none"
           @select="onMenuSelect"
         >
@@ -134,10 +138,11 @@ function onMenuSelect() {
         <el-dropdown @command="onCommand">
           <span class="user-chip">
             {{ auth.user?.name }}
-            <el-tag v-if="!isMobile" size="small" type="info">{{ roleLabel[auth.user?.role ?? ''] }}</el-tag>
+            <el-tag v-if="!isMobile" size="small" type="info" effect="plain">{{ roleLabel[auth.user?.role ?? ''] }}</el-tag>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
+              <el-dropdown-item command="ai" :icon="MagicStick">我的 AI 配置</el-dropdown-item>
               <el-dropdown-item command="password">修改密码</el-dropdown-item>
               <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
@@ -166,25 +171,59 @@ function onMenuSelect() {
         <el-button type="primary" :loading="pwdLoading" @click="submitPwd">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 我的 AI 配置（全员） -->
+    <AiSettingsDialog v-model:visible="aiVisible" />
   </el-container>
 </template>
 
 <style scoped>
+.sidebar {
+  background: var(--grass-forest);
+  display: flex;
+  flex-direction: column;
+}
 .logo {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 56px;
   padding: 0 16px;
-  color: #fff;
+  color: #f3f7ee;
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .logo span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+}
+.sidebar-menu {
+  background: transparent;
+  flex: 1;
+}
+/* 菜单项：圆角悬浮块 + 草绿高亮 */
+.sidebar-menu :deep(.el-menu-item) {
+  color: #c3d2c0;
+  margin: 4px 10px;
+  border-radius: 10px;
+  height: 44px;
+}
+.sidebar-menu :deep(.el-menu-item:hover) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.sidebar-menu :deep(.el-menu-item.is-active) {
+  background: var(--grass-primary);
+  color: #fff;
+}
+.sidebar-foot {
+  padding: 12px 16px;
+  color: rgba(243, 247, 238, 0.45);
+  font-size: 12px;
+  flex-shrink: 0;
 }
 /* 抽屉默认内边距会挤压侧边栏内容，导致标题换行 */
 :deep(.el-drawer__body) {
@@ -194,8 +233,8 @@ function onMenuSelect() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--grass-card);
+  border-bottom: 1px solid rgba(51, 82, 63, 0.08);
 }
 .header-left {
   display: flex;
@@ -205,7 +244,7 @@ function onMenuSelect() {
 }
 .burger {
   cursor: pointer;
-  color: #303133;
+  color: var(--grass-ink);
   flex-shrink: 0;
 }
 .page-title {

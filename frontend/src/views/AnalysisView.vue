@@ -40,7 +40,7 @@ async function generate() {
       month: month.value,
       user_id: auth.isManager ? targetUser.value : undefined,
     })
-    ElMessage.success('AI 参考意见已生成')
+    ElMessage.success('诸葛先生的参考意见出炉啦～')
     active.value = review
     await reload()
   } finally {
@@ -79,7 +79,7 @@ onMounted(async () => {
       >
         <el-option v-for="u in users" :key="u.id" :label="u.name" :value="u.id" />
       </el-select>
-      <el-button type="primary" :loading="generating" @click="generate">生成本月 AI 参考意见</el-button>
+      <el-button type="primary" :loading="generating" @click="generate">请诸葛先生出一份参考意见</el-button>
     </div>
 
     <el-row :gutter="16">
@@ -144,11 +144,11 @@ onMounted(async () => {
   border: 1px solid transparent;
 }
 .review-item:hover {
-  background: #f5f7fa;
+  background: var(--grass-soft, #eaf2e0);
 }
 .review-item.active {
-  background: #ecf5ff;
-  border-color: #b3d8ff;
+  background: var(--grass-soft, #eaf2e0);
+  border-color: var(--el-color-primary-light-7, #ccdcba);
 }
 .point-list {
   margin: 0;

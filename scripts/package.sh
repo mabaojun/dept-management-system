@@ -20,7 +20,7 @@ echo "前端构建通过"
 # 注意：.env（含 LLM 密钥）随包分发，走 scp 加密传输，避免在公网网页端明文提交密钥
 tar --exclude node_modules --exclude .venv --exclude __pycache__ \
     --exclude 'frontend/dist' --exclude .git --exclude '*.pyc' \
-    --exclude 'backend/dev.db' \
+    --exclude 'backend/dev.db' --exclude 'backend/uploads' --exclude '*.bak' \
     -czf "../${NAME}.tar.gz" .
 
 if grep -q '^LLM_API_KEY=..*' .env 2>/dev/null; then

@@ -2,11 +2,16 @@ import { http } from './http'
 import type {
   AiConfigOut,
   DashboardSummary,
+  KnowledgeAskOut,
+  KnowledgeItemOut,
+  KnowledgePageOut,
+  MyAiConfigOut,
   PeriodReportOut,
   ReviewOut,
   TaskChangeLogOut,
   TaskOut,
   UserOut,
+  WeatherCurrentOut,
   WorkLogOut,
 } from './types'
 
@@ -73,3 +78,50 @@ export const updateAiConfig = (body: { base_url?: string; model?: string; api_ke
   http.put<unknown, AiConfigOut>('/config/ai', body)
 export const testAiConfig = () =>
   http.post<unknown, { ok: boolean; reply: string }>('/config/ai/test')
+
+// ── 个人 AI 配置（全员）──
+export const getMyAiConfig = () => http.get<unknown, MyAiConfigOut>('/config/ai/my')
+export const updateMyAiConfig = (body: { base_url?: string; model?: string; api_key?: string }) =>
+  http.put<unknown, MyAiConfigOut>('/config/ai/my', body)
+export const testMyAiConfig = () =>
+  http.post<unknown, { ok: boolean; reply: string }>('/config/ai/my/test')
+
+// ── 知识库 ──
+export const listKnowledge = (params?: {
+  q?: string
+  category?: string
+  page?: number
+  page_size?: number
+}) => http.get<unknown, KnowledgePageOut>('/knowledge', { params })
+export const getKnowledge = (id: number) =>
+  http.get<unknown, KnowledgeItemOut>(`/knowledge/${id}`)
+export const createKnowledge = (form: FormData) =>
+  http.post<unknown, KnowledgeItemOut>('/knowledge', form)
+export const updateKnowledge = (id: number, body: Record<string, unknown>) =>
+  http.put<unknown, KnowledgeItemOut>(`/knowledge/${id}`, body)
+export const deleteKnowledge = (id: number) =>
+  http.delete<unknown, void>(`/knowledge/${id}`)
+export const pinKnowledge = (id: number, pinned: boolean) =>
+  http.patch<unknown, KnowledgeItemOut>(`/knowledge/${id}/pin`, { pinned })
+export const reindexKnowledge = (id: number) =>
+  http.post<unknown, KnowledgeItemOut>(`/knowledge/${id}/reindex`)
+export const downloadKnowledgeFile = (fileId: number, originalName: string) =>
+  http
+    .get<unknown, Blob>(`/knowledge/files/${fileId}/download`, { responseType: 'blob' })
+    .then((blob) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = originalName
+      a.click()
+      URL.revokeObjectURL(url)
+    })
+export const askKnowledge = (question: string) =>
+  http.post<unknown, KnowledgeAskOut>('/knowledge/ask', { question })
+export const knowledgeAnnouncements = () =>
+  http.get<unknown, { pinned: KnowledgeItemOut[]; latest: KnowledgeItemOut[] }>(
+    '/knowledge/announcements',
+  )
+
+// ── 天气 ──
+export const currentWeather = () => http.get<unknown, WeatherCurrentOut>('/weather/current')

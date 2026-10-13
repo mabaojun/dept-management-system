@@ -1,10 +1,14 @@
 from app.models.entities import (
+    KnowledgeFile,
+    KnowledgeItem,
     PerformanceReview,
     PeriodReport,
     SystemConfig,
     Task,
     TaskChangeLog,
     User,
+    UserAiConfig,
+    WeatherReport,
     WorkLog,
 )
 
@@ -16,4 +20,8 @@ __all__ = [
     "PerformanceReview",
     "PeriodReport",
     "SystemConfig",
+    "KnowledgeItem",
+    "KnowledgeFile",
+    "UserAiConfig",
+    "WeatherReport",
 ]

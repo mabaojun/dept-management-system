@@ -26,10 +26,10 @@ const filterAssignee = ref<number | undefined>()
 const showArchived = ref(false)
 
 const statusLabel: Record<string, string> = {
-  todo: '待开始',
+  todo: '待开工',
   in_progress: '进行中',
-  done: '已完成',
-  blocked: '受阻',
+  done: '已拿下',
+  blocked: '卡住了',
 }
 const statusTag: Record<string, string> = {
   todo: 'info',
@@ -161,7 +161,7 @@ async function submitForm() {
   } else {
     const created = await createTask(body as never)
     const n = created.length
-    ElMessage.success(n > 1 ? `任务已创建，负责人与协作人共生成 ${n} 条独立任务` : '任务已创建')
+    ElMessage.success(n > 1 ? `任务已挂上猎场，负责人与协作人共生成 ${n} 条独立任务` : '任务已挂上猎场，开干！')
   }
   dialogVisible.value = false
   reload()
@@ -197,7 +197,7 @@ async function doArchive(task: TaskOut) {
 async function doReopen(task: TaskOut) {
   try {
     await ElMessageBox.confirm(
-      `确认重新下发任务「${task.title}」？任务将恢复为「待开始」并回到主清单。`,
+      `确认重新下发任务「${task.title}」？任务将恢复为「待开工」并回到主清单。`,
       '重新下发',
       { type: 'info', confirmButtonText: '下发', cancelButtonText: '取消' },
     )
@@ -234,7 +234,7 @@ onMounted(async () => {
       </el-select>
       <el-switch v-model="showArchived" active-text="显示存档" @change="reload" />
       <div style="flex: 1" />
-      <el-button type="primary" :icon="Plus" @click="openCreate">新建任务</el-button>
+      <el-button type="primary" :icon="Plus" @click="openCreate">立个新任务</el-button>
     </div>
 
     <el-card shadow="never">
@@ -251,7 +251,7 @@ onMounted(async () => {
         <el-table-column label="当前进展" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.progress">{{ row.progress }}</span>
-            <span v-else class="muted">暂无进展叙述</span>
+            <span v-else class="muted">还没写进展～</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="150">
@@ -345,7 +345,7 @@ onMounted(async () => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="dialogVisible" :title="editing ? '编辑任务' : '新建任务'" width="520px">
+    <el-dialog v-model="dialogVisible" :title="editing ? '编辑任务' : '立个新任务'" width="520px">
       <el-form label-width="80px">
         <el-form-item label="标题">
           <el-input v-model="form.title" maxlength="100" />

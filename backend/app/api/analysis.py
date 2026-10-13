@@ -76,7 +76,7 @@ def monthly_review(
         "worklog_samples": samples[:10],
     }
 
-    content = ai.monthly_review(payload)
+    content = ai.monthly_review(payload, user_id=user.id)
     review = PerformanceReview(user_id=target_id, month=month, content=content)
     db.add(review)
     db.commit()

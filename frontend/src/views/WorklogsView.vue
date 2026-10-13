@@ -36,10 +36,10 @@ const form = ref({ log_date: new Date().toISOString().slice(0, 10), content: '' 
 const userMap = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u.name])))
 
 const statusLabel: Record<string, string> = {
-  todo: '待开始',
+  todo: '待开工',
   in_progress: '进行中',
-  done: '已完成',
-  blocked: '受阻',
+  done: '已拿下',
+  blocked: '卡住了',
 }
 
 async function reload() {
@@ -57,7 +57,7 @@ async function reload() {
 async function submitForm() {
   if (!form.value.content.trim()) return ElMessage.warning('请填写日志内容')
   await createWorklog({ log_date: form.value.log_date, content: form.value.content.trim() })
-  ElMessage.success('日志已上报')
+  ElMessage.success('打卡成功，今天也辛苦啦～')
   dialogVisible.value = false
   reload()
 }
@@ -115,7 +115,7 @@ onMounted(async () => {
 <template>
   <div>
     <el-tabs v-model="activeTab" @tab-change="switchTab">
-      <el-tab-pane label="工作日志" name="logs">
+      <el-tab-pane label="打卡日记" name="logs">
         <div class="toolbar">
           <el-date-picker v-model="month" type="month" value-format="YYYY-MM" placeholder="选择月份" :clearable="false" @change="reload" />
           <el-select
@@ -129,7 +129,7 @@ onMounted(async () => {
             <el-option v-for="u in users" :key="u.id" :label="u.name" :value="u.id" />
           </el-select>
           <div style="flex: 1" />
-          <el-button type="primary" :icon="Plus" @click="dialogVisible = true">上报日志</el-button>
+          <el-button type="primary" :icon="Plus" @click="dialogVisible = true">记一笔</el-button>
         </div>
 
         <el-card shadow="never">
@@ -257,7 +257,7 @@ onMounted(async () => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" title="上报工作日志" width="560px">
+    <el-dialog v-model="dialogVisible" title="记一笔打卡日记" width="560px">
       <el-form label-width="60px">
         <el-form-item label="日期">
           <el-date-picker v-model="form.log_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
@@ -302,10 +302,10 @@ onMounted(async () => {
   font-weight: 600;
 }
 .block-title.success {
-  color: #67c23a;
+  color: #7cb86a;
 }
 .block-title.danger {
-  color: #f56c6c;
+  color: #e07a68;
 }
 .block-list {
   margin: 0;

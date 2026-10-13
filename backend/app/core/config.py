@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "https://api.deepseek.com/v1"
     LLM_MODEL: str = "deepseek-chat"
 
+    # 知识附件存储目录
+    KNOWLEDGE_UPLOAD_DIR: str = "./uploads/knowledge"
+
     # 初始管理员
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = "admin123"
