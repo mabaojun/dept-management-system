@@ -1,6 +1,7 @@
 # 部门管理系统 API 速查（qqcy-ops 用）
 
-Base URL 默认 `http://localhost:9000/api`（Docker 部署亦可经 `http://<主机>:8080/api`）。
+线上系统（默认）：`http://43.142.109.125:8080/api`，登录页 `http://43.142.109.125:8080/#/login`（Nginx 统一入口，9000 端口未对外开放）。
+本地开发：`http://localhost:9000/api`。
 认证：`POST /auth/login` 换 `access_token`，后续请求头 `Authorization: Bearer <token>`。CLI 已封装。
 
 ## 端点表

@@ -4,6 +4,9 @@
 供 AI 工具（Trae / Claude Code / Cursor 等）通过终端直接操作部门管理系统，
 无需打开前端界面。所有输出为 UTF-8 JSON。
 
+默认连接线上系统 http://43.142.109.125:8080（API 经 Nginx 暴露）；
+本机开发调试用 --base-url http://localhost:9000。
+
 配置优先级（高 → 低）：
   1. 命令行参数 --base-url / --username / --password
   2. 环境变量 DEPT_BASE_URL / DEPT_USERNAME / DEPT_PASSWORD
@@ -106,7 +109,7 @@ def resolve_config(args) -> dict:
             getattr(args, "base_url", None)
             or os.environ.get("DEPT_BASE_URL")
             or cfg.get("base_url")
-            or "http://localhost:9000"
+            or "http://43.142.109.125:8080"
         ).rstrip("/"),
         "username": getattr(args, "username", None)
         or os.environ.get("DEPT_USERNAME")
@@ -310,6 +313,14 @@ def cmd_changes(args):
     out(Client(args).request("GET", f"/tasks/{args.id}/changes"))
 
 
+def cmd_archive(args):
+    out(Client(args).request("POST", f"/tasks/{args.id}/archive"))
+
+
+def cmd_reopen(args):
+    out(Client(args).request("POST", f"/tasks/{args.id}/reopen"))
+
+
 def cmd_set(args):
     c = Client(args)
     body: dict = {}
@@ -481,7 +492,7 @@ def cmd_report_gen(args):
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="部门管理系统 CLI 客户端（免前端操作）")
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--base-url", help="后端地址，默认 http://localhost:9000")
+    common.add_argument("--base-url", help="后端地址，默认线上 http://43.142.109.125:8080")
     common.add_argument("--username", help="登录用户名")
     common.add_argument("--password", help="登录密码")
 
@@ -499,6 +510,8 @@ def build_parser() -> argparse.ArgumentParser:
     add("dashboard", cmd_dashboard, "看板汇总统计")
     add("reports", cmd_reports, "阶段总结列表")
     add("changes", cmd_changes, "任务改动时间线").add_argument("id", type=int)
+    add("archive", cmd_archive, "已完成任务移入存档（仅 done，管理者）").add_argument("id", type=int)
+    add("reopen", cmd_reopen, "存档任务重新下发为待开始（管理者）").add_argument("id", type=int)
     add("task", cmd_task, "单条任务详情").add_argument("id", type=int)
     sp = add("create", cmd_create, "新建任务（默认负责人为自己）")
     sp.add_argument("title")

@@ -9,7 +9,7 @@ description: 不用打开前端界面，通过 CLI 直接操作青青草原部�
 
 ## 首次使用 / 连接配置（一次配置长期可用）
 
-1. 后端地址默认 `http://localhost:9000`，远程部署用 `--base-url` 或环境变量 `DEPT_BASE_URL` 指定。
+1. 默认连接线上系统 `http://43.142.109.125:8080`（登录页即 `http://43.142.109.125:8080/#/login`，API 经 Nginx 暴露），无需额外配置。本机开发调试用 `--base-url http://localhost:9000` 或环境变量 `DEPT_BASE_URL` 指定。
 2. 首次配置：向用户要一次账号密码，在终端执行 `login`（缺账号时会交互式提示输入）。成功后凭据自动存入 `~/.dept-copilot/config.json`（0600）、token 存入 `~/.dept-copilot/auth.json`，此后所有命令免登录，token 过期自动重登，**无需再次配置**。
 3. 也可用环境变量 `DEPT_USERNAME/DEPT_PASSWORD` 或 `--username/--password` 提供账号（登录成功后同样持久化）。
 4. 连不通先执行 `health` 排查；`whoami` 确认当前身份与角色（admin/manager/staff）。
@@ -65,12 +65,13 @@ JSON 格式（`assignee_name`/`collaborator_names` 用系统成员姓名，`memb
 - 新建任务：`create "标题" --assignee 姓名 [--collaborator 协作人 --desc 详情 --priority mid --due YYYY-MM-DD]`（不指定负责人时建给自己）
 - `set <id> --status todo|in_progress|done|blocked`，可同时改 `--priority low|mid|high|urgent`、`--due YYYY-MM-DD`、`--assignee 姓名`、`--title`、`--desc`
 - 改 `done` / `blocked` 时同步把原因或结论写进 `--progress`，不要只改状态。
-- 已完成任务可 `archive` 前先确认；staff 角色只能改自己的任务（可改 status/description/progress）。
+- 存档管理：`archive <id>`（仅 done 可存档）、`reopen <id>`（存档重新下发），均为管理侧操作。
+- staff 角色只能改自己的任务（可改 status/description/progress）。
 
 ## 拉取即分析（每次拉取必须自动执行）
 
 基于返回 JSON 输出「关键事项分析」，分五节，每节内每条一行：
-`#id 标题｜负责人｜状态/优先级｜截止｜风险点`（负责人 id 先用 `members` 结果换算姓名）：
+`#id 标题｜负责人｜状态/优先级｜截止｜风险点`（任务数据已附带 assignee_name，直接使用）：
 
 1. **阻塞需协调** — status=blocked：从 description/progress 提取阻塞点，给建议解锁动作
 2. **逾期未结** — due_date 早于今天且未 done，标高风险
@@ -82,7 +83,7 @@ JSON 格式（`assignee_name`/`collaborator_names` 用系统成员姓名，`memb
 
 ## 行为约束
 
-- 只读命令直接执行；写命令（set/worklog/import/report-gen）执行前先用一句话复述将发生的动作，用户同意再执行。
+- 只读命令直接执行；写命令（create/set/worklog/import/archive/reopen/report-gen）执行前先用一句话复述将发生的动作，用户同意再执行。
 - import 真实写入数据库；超过 20 条或涉及存量任务变更时必须先 `--dry-run`。
 - staff 角色只能看/改自己的任务与日志，越权返回 403，如实告知用户。
 - 所有面向用户的文案使用中文；成员以系统内姓名为准（`members` 可查）。
