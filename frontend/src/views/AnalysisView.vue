@@ -114,6 +114,19 @@ onMounted(async () => {
             <h4 style="margin: 0 0 8px">评分参考</h4>
             <el-tag type="warning" size="large" effect="plain">{{ active.content.score_reference }}</el-tag>
 
+            <template v-if="active.content.task_comments?.length">
+              <h4 style="margin: 16px 0 8px">任务逐项评定</h4>
+              <div v-for="(t, i) in active.content.task_comments" :key="i" class="task-comment">
+                <div class="task-comment-head">
+                  <strong>{{ t.title }}</strong>
+                  <el-tag size="small" effect="plain">{{ t.status }}</el-tag>
+                </div>
+                <div class="muted">进展：{{ t.progress_review }}</div>
+                <div class="muted">更新：{{ t.update_frequency }}</div>
+                <div>评定：{{ t.verdict }}</div>
+              </div>
+            </template>
+
             <h4 style="margin: 16px 0 8px">亮点</h4>
             <ul class="point-list">
               <li v-for="(s, i) in active.content.strengths" :key="i">{{ s }}</li>
@@ -154,5 +167,18 @@ onMounted(async () => {
   margin: 0;
   padding-left: 20px;
   line-height: 1.9;
+}
+.task-comment {
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--el-color-warning-light-5, #e6d3a6);
+  background: var(--el-fill-color-lighter, #fafafa);
+  line-height: 1.8;
+}
+.task-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 </style>

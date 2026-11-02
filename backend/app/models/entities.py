@@ -40,6 +40,10 @@ class Task(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     # 当前进展叙述：负责人在界面上更新
     progress: Mapped[str] = mapped_column(Text, default="")
+    # 任务难度三因素（1-5 分，仅管理侧可调整）：流程复杂度 / 跨部门协作 / 客户协调难度
+    difficulty_process: Mapped[int] = mapped_column(Integer, default=3)
+    difficulty_cross_dept: Mapped[int] = mapped_column(Integer, default=3)
+    difficulty_client: Mapped[int] = mapped_column(Integer, default=3)
 
     changes: Mapped[list["TaskChangeLog"]] = relationship(
         "TaskChangeLog", back_populates="task", cascade="all, delete-orphan"

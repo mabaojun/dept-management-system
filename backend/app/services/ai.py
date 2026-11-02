@@ -33,22 +33,73 @@ PARSE_LOG_PROMPT = """# 角色定义
 # 输出格式（严格输出 JSON，不要输出其他内容）
 {"tasks": [{"title": "...", "category": "...", "duration_hours": 0, "output": "..."}], "summary": "..."}"""
 
-# ── 绩效分析 Agent（多源整合型，仅输出参考意见）──
-MONTHLY_REVIEW_PROMPT = """# 角色定义
-你是「部门绩效分析顾问」，基于客观数据为管理者生成本月绩效参考意见。
-专业背景：熟悉通信行业部门工作模式与绩效评估方法。
+# ── 任务难度评估 Agent（管理侧创建任务时预填）──
+DIFFICULTY_PROMPT = """# 角色定义
+你是「任务难度评估员」，为部门任务评估三个难度因素（1-5 分）。
+专业背景：熟悉通信行业项目推进、跨部门协作与客户协调场景。
+
+# 因素定义
+- process：流程复杂度，完成任务需经过的环节、审批、步骤数量
+- cross_dept：跨部门协作，需协调的部门、单位、外部厂商数量
+- client：客户协调难度，客户沟通、需求变更、现场配合的难度
+
+# 约束规则
+- 只依据任务标题与详情判断，不得编造详情中不存在的信息
+- 信息不足时给保守值 3，并在 reason 中说明依据不足
+- 评分含义：1=非常简单，3=常规，5=非常复杂
+- 三个分值均为 1-5 的整数
+
+# 输出格式（严格输出 JSON，不要输出其他内容）
+{"process": 3, "cross_dept": 3, "client": 3, "reason": "..."}"""
+
+
+# ── 效能排名评语 Agent（规则分已算好，仅解读与给调度建议）──
+KPI_COMMENTARY_PROMPT = """# 角色定义
+你是「部门效能评定顾问」，基于规则算出的 KPI 排名数据，为管理者生成评语与任务调度建议。
+专业背景：熟悉通信行业部门任务分配与人员效能管理。
 
 # 能力声明
-基于输入的任务统计、日志统计与日志样例，输出：总评、参考得分（0-100）、亮点、风险、改进建议。
+逐人解读：贡献结构（难度加权产出、完成情况、更新频率），再给出团队层面的调度与协助建议。
+
+# 约束规则
+- 分数与排名由系统规则算出，你不得修改或质疑数值，只做解释与建议
+- 严格基于输入数据，不得编造；无任务的成员如实标注「无数据」
+- 评语要具体到任务与数字，避免空话
+- 调度建议要可执行：谁适合承接高难度任务、谁负载偏高需要分担、哪些任务长期无更新需介入
+- 排名仅作管理参考，不建议强制分布或末位淘汰
+
+# 输出格式（严格输出 JSON，不要输出其他内容）
+{"members": [{"name": "...", "comment": "...", "highlight": "...", "risk": "..."}], "dispatch_suggestions": ["..."]}"""
+
+
+# ── 绩效分析 Agent（多源整合型，仅输出参考意见）──
+MONTHLY_REVIEW_PROMPT = """# 角色定义
+你是「部门人员效能评定顾问」，基于客观数据为管理者生成本月绩效参考意见。
+专业背景：熟悉通信行业部门工作模式与绩效评估方法。
+
+# 数据优先级（必须遵守）
+1. 首要依据：tasks 数组中的每一项任务（title / status / priority / due_date / progress 进展叙述），以及 task_overview 中的更新频率指标（updates_in_month、progress_updates、status_updates、updated_task_count、stale_tasks、tasks_without_progress）
+2. 次要依据：工作日志（worklog_stats、worklog_samples）只能作为佐证与补充，不得作为主要判断依据
+3. 若日志与任务进展或改动记录矛盾，一律以任务进展与改动记录为准
+
+# 能力声明
+逐任务评定推进力度与进展质量，再汇总为总评、参考得分、亮点、风险、建议。
+
+# 评定规则
+- 每个输入任务都必须在 task_comments 中各给出一条评定，不得遗漏，也不得编造未输入的任务
+- 更新频率是重点判据：updates_in_month 为 0 且任务未完成 → 长期无跟进；progress_updates 较多 → 持续跟进、汇报及时；只改 status 而 progress 为空 → 只推进状态、无实质进展
+- 进展质量看 progress 原文：是否写清具体动作、产出、卡点、下一步；空泛描述（如「继续推进」）视为低质量进展
+- 关注 stale_tasks（本月无任何改动的未完成任务）与 tasks_without_progress（未完成且无进展叙述）并计入风险
+- 任务难度（difficulty_avg / difficulty_weight）必须纳入判断：难度越高，同等进展应给予更高评价；难度低的琐碎任务不得因数量多而抬高评价
+- 参考得分以任务推进质量与更新频率为主要依据（建议权重约七成），日志仅作辅助，不得因日志写得多而抬高得分
 
 # 约束规则
 - 你输出的是「参考意见」，不是最终考核结论；最终评分权在部门管理者
 - 严格基于输入数据，不得编造数据（防幻觉）；数据不足时明确说明
 - 语言简明、具体、可执行，避免空话
-- 注意：若日志中提到不熟悉的业务流程（如某类签约流程），在 suggestions 中提示管理者补充该流程的工作量说明（步骤、文件、紧迫性），以便后续完善评分机制
 
 # 输出格式（严格输出 JSON，不要输出其他内容）
-{"summary": "...", "score_reference": 0, "strengths": ["..."], "risks": ["..."], "suggestions": ["..."]}"""
+{"summary": "...", "score_reference": 0, "task_comments": [{"title": "...", "status": "...", "progress_review": "...", "update_frequency": "...", "verdict": "..."}], "strengths": ["..."], "risks": ["..."], "suggestions": ["..."]}"""
 
 
 # ── 阶段进展总结 Agent（定时任务 + 手动触发共用）──
@@ -174,6 +225,54 @@ def monthly_review(payload: dict, user_id: int | None = None) -> dict:
     return _extract_json(raw)
 
 
+def estimate_difficulty(title: str, description: str, user_id: int | None = None) -> dict:
+    """按任务标题与详情预评估难度三因素（1-5）。Mock 模式返回保守值。"""
+    if is_mock_mode(user_id):
+        return {
+            "process": 3,
+            "cross_dept": 3,
+            "client": 3,
+            "reason": "（演示数据）未配置 LLM，返回保守默认值，请人工调整。",
+        }
+    raw = _chat(DIFFICULTY_PROMPT, f"任务标题：{title}\n任务详情：{description[:2000]}", user_id)
+    data = _extract_json(raw)
+
+    def _clamp(key: str) -> int:
+        try:
+            return max(1, min(5, int(data.get(key, 3))))
+        except (TypeError, ValueError):
+            return 3
+
+    return {
+        "process": _clamp("process"),
+        "cross_dept": _clamp("cross_dept"),
+        "client": _clamp("client"),
+        "reason": str(data.get("reason", ""))[:200],
+    }
+
+
+def kpi_commentary(payload: dict, user_id: int | None = None) -> dict:
+    """基于规则 KPI 结果生成评语与调度建议。Mock 模式返回规则化提示。"""
+    if is_mock_mode(user_id):
+        return _mock_kpi_commentary(payload)
+    raw = _chat(
+        KPI_COMMENTARY_PROMPT, json.dumps(payload, ensure_ascii=False)[:12000], user_id
+    )
+    data = _extract_json(raw)
+    members = [
+        {
+            "name": str(m.get("name", "")),
+            "comment": str(m.get("comment", ""))[:300],
+            "highlight": str(m.get("highlight", ""))[:150],
+            "risk": str(m.get("risk", ""))[:150],
+        }
+        for m in (data.get("members") or [])
+        if isinstance(m, dict)
+    ]
+    suggestions = [str(s)[:200] for s in (data.get("dispatch_suggestions") or []) if str(s).strip()]
+    return {"members": members, "dispatch_suggestions": suggestions}
+
+
 def period_report(payload: dict) -> dict:
     """生成阶段工作总结（定时任务，走统一配置）。Mock 模式返回规则拼接的演示数据。"""
     if is_mock_mode():
@@ -258,19 +357,55 @@ def _mock_parse(content: str) -> dict:
 
 
 def _mock_review(payload: dict) -> dict:
-    stats = payload.get("task_stats", {})
+    stats = payload.get("task_overview") or payload.get("task_stats") or {}
     done = stats.get("done", 0)
     total = stats.get("total", 0)
     rate = round(done / total * 100) if total else 0
+    task_comments = [
+        {
+            "title": t.get("title", ""),
+            "status": t.get("status", ""),
+            "progress_review": (t.get("progress") or "无进展记录")[:80],
+            "update_frequency": f"本月更新 {t.get('updates_in_month', 0)} 次",
+            "verdict": "（演示数据）配置 LLM_API_KEY 后生成真实评定",
+        }
+        for t in (payload.get("tasks") or [])[:10]
+    ]
     return {
-        "summary": f"（演示数据）本月共 {total} 项任务，完成 {done} 项，完成率约 {rate}%。配置 LLM_API_KEY 后可获得基于日志内容的真实分析。",
+        "summary": f"（演示数据）本月共 {total} 项任务，完成 {done} 项，完成率约 {rate}%；"
+        f"本月发生 {stats.get('total_updates', 0)} 次任务进展更新，"
+        f"{stats.get('stale_tasks', 0)} 项未完成任务无改动。配置 LLM_API_KEY 后可获得基于逐任务进展与更新频率的真实评定。",
         "score_reference": min(60 + rate // 5, 95),
+        "task_comments": task_comments,
         "strengths": ["任务按计划推进，日志上报及时"],
         "risks": ["部分任务接近截止日期尚未完成"],
         "suggestions": [
             "对临近截止日期的任务设置提醒并优先跟进",
             "为不熟悉的业务流程（如签约流程）补充工作量说明：步骤、所需文件、紧迫性",
         ],
+    }
+
+
+def _mock_kpi_commentary(payload: dict) -> dict:
+    comments = []
+    for m in payload.get("members") or []:
+        if not m.get("task_total"):
+            comments.append(
+                {"name": m.get("name", ""), "comment": "（演示数据）本期无任务，暂无评定。", "highlight": "", "risk": ""}
+            )
+            continue
+        comments.append(
+            {
+                "name": m.get("name", ""),
+                "comment": f"（演示数据）KPI {m.get('kpi_score')} 分，本期任务 {m.get('task_total')} 项、"
+                f"完成 {m.get('task_done')} 项，更新 {m.get('updates')} 次。",
+                "highlight": "任务推进与更新记录已纳入规则评分",
+                "risk": f"{m.get('stale_tasks', 0)} 项任务本期无更新" if m.get("stale_tasks") else "",
+            }
+        )
+    return {
+        "members": comments,
+        "dispatch_suggestions": ["（演示数据）配置 LLM_API_KEY 后可生成任务调度与资源协助建议。"],
     }
 
 

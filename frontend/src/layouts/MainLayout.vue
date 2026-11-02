@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { DataAnalysis, Document, Odometer, Setting, Tickets, User, Monitor, Collection, Menu as MenuIcon, MagicStick } from '@element-plus/icons-vue'
+import { DataAnalysis, Document, Odometer, Setting, Tickets, User, Monitor, Collection, Menu as MenuIcon, MagicStick, TrendCharts } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { changePassword } from '@/api'
 import { useIsMobile } from '@/composables/useIsMobile'
@@ -21,6 +21,7 @@ const menuItems = [
   { index: '/tasks', title: '任务猎场', icon: Tickets },
   { index: '/worklogs', title: '打卡日记', icon: Document },
   { index: '/analysis', title: 'AI 诸葛亮', icon: DataAnalysis },
+  { index: '/kpi', title: '效能排名', icon: TrendCharts, adminOnly: true },
   { index: '/knowledge', title: '草原百宝箱', icon: Collection },
   { index: '/users', title: '草原名册', icon: User, managerOnly: true },
   { index: '/settings', title: '后厨重地', icon: Setting, adminOnly: true },

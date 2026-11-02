@@ -14,6 +14,7 @@ const router = createRouter({
         { path: 'tasks', name: 'tasks', component: () => import('@/views/TasksView.vue'), meta: { title: '任务猎场' } },
         { path: 'worklogs', name: 'worklogs', component: () => import('@/views/WorklogsView.vue'), meta: { title: '打卡日记' } },
         { path: 'analysis', name: 'analysis', component: () => import('@/views/AnalysisView.vue'), meta: { title: 'AI 诸葛亮' } },
+        { path: 'kpi', name: 'kpi', component: () => import('@/views/KpiView.vue'), meta: { title: '效能排名', adminOnly: true } },
         { path: 'knowledge', name: 'knowledge', component: () => import('@/views/KnowledgeView.vue'), meta: { title: '草原百宝箱' } },
         { path: 'users', name: 'users', component: () => import('@/views/UsersView.vue'), meta: { title: '草原名册', managerOnly: true } },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: '后厨重地', adminOnly: true } },

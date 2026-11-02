@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.core.deps import MANAGEMENT_ROLES, get_current_user, require_roles
 from app.db.base import get_db
 from app.models import Task, TaskChangeLog, User
-from app.schemas import TaskChangeLogOut, TaskCreate, TaskOut, TaskUpdate
+from app.schemas import DifficultyEstimateIn, TaskChangeLogOut, TaskCreate, TaskOut, TaskUpdate
+from app.services import ai
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -22,10 +23,16 @@ FIELD_LABELS = {
     "priority": "优先级",
     "status": "状态",
     "due_date": "截止日期",
+    "difficulty_process": "流程复杂度",
+    "difficulty_cross_dept": "跨部门协作",
+    "difficulty_client": "客户协调难度",
 }
 
 # 成员（非管理侧）可自行维护的字段：状态 + 详情 + 进展叙述
 STAFF_EDITABLE_FIELDS = ("status", "description", "progress")
+
+# 任务难度三因素：1-5 分
+DIFFICULTY_FIELDS = ("difficulty_process", "difficulty_cross_dept", "difficulty_client")
 
 
 def _scope_query(user: User, db: Session):
@@ -66,10 +73,15 @@ def create_task(
     """
     if body.priority not in VALID_PRIORITY:
         raise HTTPException(status_code=400, detail="无效的优先级")
+    difficulty = {f: getattr(body, f) for f in DIFFICULTY_FIELDS}
+    _check_difficulty(difficulty)
     # 成员（非管理侧）只能给自己建任务
     assignee_id = body.assignee_id if user.role in MANAGEMENT_ROLES else user.id
     if db.get(User, assignee_id) is None:
         raise HTTPException(status_code=400, detail="负责人不存在")
+    # 难度仅管理侧可评：成员自建任务一律使用默认 3 分，避免自评放水
+    if user.role not in MANAGEMENT_ROLES:
+        difficulty = {f: 3 for f in DIFFICULTY_FIELDS}
     # 协作人去重，且不与负责人重复
     collaborator_ids = [
         cid for cid in dict.fromkeys(body.collaborator_ids) if cid != assignee_id
@@ -78,7 +90,8 @@ def create_task(
         if db.get(User, cid) is None:
             raise HTTPException(status_code=400, detail="协作人不存在")
 
-    base = body.model_dump(exclude={"collaborator_ids", "assignee_id"})
+    base = body.model_dump(exclude={"collaborator_ids", "assignee_id", *DIFFICULTY_FIELDS})
+    base.update(difficulty)
     tasks = [
         Task(**base, assignee_id=rid, creator_id=user.id)
         for rid in (assignee_id, *collaborator_ids)
@@ -88,6 +101,17 @@ def create_task(
     for t in tasks:
         db.refresh(t)
     return tasks
+
+
+@router.post("/estimate-difficulty")
+def estimate_difficulty(
+    body: DifficultyEstimateIn,
+    user: User = Depends(get_current_user),
+):
+    """按任务标题与详情预评估三个难度因素，供管理侧创建任务时预填。"""
+    if user.role not in MANAGEMENT_ROLES:
+        raise HTTPException(status_code=403, detail="仅管理侧可评估任务难度")
+    return ai.estimate_difficulty(body.title, body.description, user_id=user.id)
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
@@ -110,6 +134,7 @@ def update_task(
         changes = {k: v for k, v in changes.items() if k in STAFF_EDITABLE_FIELDS}
     if "priority" in changes and changes["priority"] not in VALID_PRIORITY:
         raise HTTPException(status_code=400, detail="无效的优先级")
+    _check_difficulty(changes)
     if "status" in changes:
         if changes["status"] not in VALID_STATUS:
             raise HTTPException(status_code=400, detail="无效的状态")
@@ -138,6 +163,14 @@ def update_task(
     db.commit()
     db.refresh(task)
     return task
+
+
+def _check_difficulty(values: dict):
+    """难度三因素取值范围校验：1-5。"""
+    for f in DIFFICULTY_FIELDS:
+        v = values.get(f)
+        if v is not None and not 1 <= v <= 5:
+            raise HTTPException(status_code=400, detail="难度分值须为 1-5")
 
 
 def _fmt(v: object) -> str:

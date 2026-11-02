@@ -42,6 +42,9 @@ logging.basicConfig(level=logging.INFO)
 _MIGRATIONS: dict[str, str] = {
     "tasks.archived": "ALTER TABLE tasks ADD COLUMN archived BOOLEAN NOT NULL DEFAULT FALSE",
     "tasks.progress": "ALTER TABLE tasks ADD COLUMN progress TEXT NOT NULL DEFAULT ''",
+    "tasks.difficulty_process": "ALTER TABLE tasks ADD COLUMN difficulty_process INTEGER NOT NULL DEFAULT 3",
+    "tasks.difficulty_cross_dept": "ALTER TABLE tasks ADD COLUMN difficulty_cross_dept INTEGER NOT NULL DEFAULT 3",
+    "tasks.difficulty_client": "ALTER TABLE tasks ADD COLUMN difficulty_client INTEGER NOT NULL DEFAULT 3",
 }
 
 

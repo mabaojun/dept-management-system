@@ -2,6 +2,9 @@ import { http } from './http'
 import type {
   AiConfigOut,
   DashboardSummary,
+  DifficultyEstimateOut,
+  KpiCommentaryOut,
+  KpiOut,
   KnowledgeAskOut,
   KnowledgeItemOut,
   KnowledgePageOut,
@@ -40,6 +43,9 @@ export const createTask = (body: {
   collaborator_ids?: number[]
   priority?: string
   due_date?: string | null
+  difficulty_process?: number
+  difficulty_cross_dept?: number
+  difficulty_client?: number
 }) => http.post<unknown, TaskOut[]>('/tasks', body)
 export const updateTask = (id: number, body: Record<string, unknown>) =>
   http.patch<unknown, TaskOut>(`/tasks/${id}`, body)
@@ -48,6 +54,8 @@ export const archiveTask = (id: number) => http.post<unknown, TaskOut>(`/tasks/$
 export const reopenTask = (id: number) => http.post<unknown, TaskOut>(`/tasks/${id}/reopen`)
 export const getTaskChanges = (id: number) =>
   http.get<unknown, TaskChangeLogOut[]>(`/tasks/${id}/changes`)
+export const estimateDifficulty = (body: { title: string; description?: string }) =>
+  http.post<unknown, DifficultyEstimateOut>('/tasks/estimate-difficulty', body)
 
 // ── worklogs ──
 export const listWorklogs = (params?: { month?: string; user_id?: number }) =>
@@ -62,6 +70,20 @@ export const monthlyReview = (body: { month: string; user_id?: number }) =>
   http.post<unknown, ReviewOut>('/analysis/monthly-review', body)
 export const listReviews = (params?: { user_id?: number }) =>
   http.get<unknown, ReviewOut[]>('/analysis/reviews', { params })
+
+// ── 效能 KPI 排名（仅管理员）──
+export const getKpiRanking = (params: {
+  period_type: 'month' | 'quarter' | 'custom'
+  period?: string
+  start?: string
+  end?: string
+}) => http.get<unknown, KpiOut>('/analysis/kpi', { params })
+export const getKpiCommentary = (params: {
+  period_type: 'month' | 'quarter' | 'custom'
+  period?: string
+  start?: string
+  end?: string
+}) => http.post<unknown, KpiCommentaryOut>('/analysis/kpi/commentary', null, { params })
 
 // ── 阶段工作总结 ──
 export const listReports = () => http.get<unknown, PeriodReportOut[]>('/reports')

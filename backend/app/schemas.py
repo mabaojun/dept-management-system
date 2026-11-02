@@ -65,6 +65,10 @@ class TaskCreate(BaseModel):
     collaborator_ids: list[int] = []
     priority: str = "mid"
     due_date: date | None = None
+    # 任务难度三因素（1-5 分）
+    difficulty_process: int = 3
+    difficulty_cross_dept: int = 3
+    difficulty_client: int = 3
 
 
 class TaskUpdate(BaseModel):
@@ -75,6 +79,14 @@ class TaskUpdate(BaseModel):
     priority: str | None = None
     status: str | None = None
     due_date: date | None = None
+    difficulty_process: int | None = None
+    difficulty_cross_dept: int | None = None
+    difficulty_client: int | None = None
+
+
+class DifficultyEstimateIn(BaseModel):
+    title: str
+    description: str = ""
 
 
 class TaskOut(BaseModel):
@@ -92,6 +104,9 @@ class TaskOut(BaseModel):
     created_at: datetime
     completed_at: datetime | None
     archived: bool
+    difficulty_process: int
+    difficulty_cross_dept: int
+    difficulty_client: int
 
 
 class TaskChangeLogOut(BaseModel):

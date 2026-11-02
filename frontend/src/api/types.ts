@@ -25,6 +25,9 @@ export interface TaskOut {
   created_at: string
   completed_at: string | null
   archived: boolean
+  difficulty_process: number
+  difficulty_cross_dept: number
+  difficulty_client: number
 }
 
 export interface TaskChangeLogOut {
@@ -54,9 +57,18 @@ export interface WorkLogOut {
   created_at: string
 }
 
+export interface ReviewTaskComment {
+  title: string
+  status: string
+  progress_review: string
+  update_frequency: string
+  verdict: string
+}
+
 export interface ReviewContent {
   summary: string
   score_reference: string
+  task_comments?: ReviewTaskComment[]
   strengths: string[]
   risks: string[]
   suggestions: string[]
@@ -68,6 +80,76 @@ export interface ReviewOut {
   month: string
   content: ReviewContent
   created_at: string
+}
+
+export interface KpiTaskDetail {
+  id: number
+  title: string
+  status: string
+  priority: string
+  difficulty_avg: number
+  weight: number
+  outcome: number
+  follow: number
+  points: number
+  updates: number
+  progress_updates: number
+  progress: string
+}
+
+export interface KpiMember {
+  user_id: number
+  name: string
+  rank: number | null
+  kpi_score: number | null
+  tier: string
+  raw_score: number
+  weighted_output: number
+  task_total: number
+  task_done: number
+  task_in_progress: number
+  task_blocked: number
+  task_todo: number
+  updates: number
+  progress_updates: number
+  stale_tasks: number
+  on_time_rate: number
+  tasks: KpiTaskDetail[]
+}
+
+export interface KpiPeriod {
+  type: string
+  start: string
+  end: string
+  days: number
+  label: string
+}
+
+export interface KpiSummary {
+  member_count: number
+  scored_count: number
+  max_raw: number
+  avg_kpi: number
+  total_updates: number
+  stale_tasks: number
+}
+
+export interface KpiOut {
+  period: KpiPeriod
+  summary: KpiSummary
+  members: KpiMember[]
+}
+
+export interface KpiCommentaryOut {
+  members: { name: string; comment: string; highlight: string; risk: string }[]
+  dispatch_suggestions: string[]
+}
+
+export interface DifficultyEstimateOut {
+  process: number
+  cross_dept: number
+  client: number
+  reason: string
 }
 
 export interface DashboardSummary {

@@ -7,6 +7,7 @@ import {
   archiveTask,
   createTask,
   deleteTask,
+  estimateDifficulty,
   getTaskChanges,
   listTasks,
   listUsers,
@@ -50,7 +51,36 @@ const form = ref({
   collaborator_ids: [] as number[],
   priority: 'mid',
   due_date: '',
+  difficulty_process: 3,
+  difficulty_cross_dept: 3,
+  difficulty_client: 3,
 })
+const estimating = ref(false)
+
+const difficultyLabel: Record<number, string> = {
+  1: '1 很简单',
+  2: '2 较简单',
+  3: '3 常规',
+  4: '4 较复杂',
+  5: '5 很复杂',
+}
+
+async function aiEstimate() {
+  if (!form.value.title.trim()) return ElMessage.warning('请先填写任务标题')
+  estimating.value = true
+  try {
+    const r = await estimateDifficulty({
+      title: form.value.title.trim(),
+      description: form.value.description,
+    })
+    form.value.difficulty_process = r.process
+    form.value.difficulty_cross_dept = r.cross_dept
+    form.value.difficulty_client = r.client
+    ElMessage.success(r.reason || 'AI 已给出难度建议，可手动调整')
+  } finally {
+    estimating.value = false
+  }
+}
 
 const userMap = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u.name])))
 
@@ -68,6 +98,9 @@ const fieldLabel: Record<string, string> = {
   priority: '优先级',
   status: '状态',
   due_date: '截止日期',
+  difficulty_process: '流程复杂度',
+  difficulty_cross_dept: '跨部门协作',
+  difficulty_client: '客户协调难度',
 }
 const detailVisible = ref(false)
 const detailTask = ref<TaskOut | null>(null)
@@ -126,6 +159,9 @@ function openCreate() {
     collaborator_ids: [],
     priority: 'mid',
     due_date: '',
+    difficulty_process: 3,
+    difficulty_cross_dept: 3,
+    difficulty_client: 3,
   }
   dialogVisible.value = true
 }
@@ -139,6 +175,9 @@ function openEdit(task: TaskOut) {
     collaborator_ids: [],
     priority: task.priority,
     due_date: task.due_date ?? '',
+    difficulty_process: task.difficulty_process ?? 3,
+    difficulty_cross_dept: task.difficulty_cross_dept ?? 3,
+    difficulty_client: task.difficulty_client ?? 3,
   }
   dialogVisible.value = true
 }
@@ -154,6 +193,12 @@ async function submitForm() {
     due_date: form.value.due_date || null,
   }
   body.assignee_id = auth.isManager ? form.value.assignee_id : auth.user?.id
+  // 难度仅管理侧可评，成员提交时不带难度字段
+  if (auth.isManager) {
+    body.difficulty_process = form.value.difficulty_process
+    body.difficulty_cross_dept = form.value.difficulty_cross_dept
+    body.difficulty_client = form.value.difficulty_client
+  }
   if (editing.value) {
     delete body.collaborator_ids
     await updateTask(editing.value.id, body)
@@ -269,6 +314,11 @@ onMounted(async () => {
             <el-tag :type="priorityTag[row.priority] as never" effect="plain">{{ priorityLabel[row.priority] }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column v-if="auth.isManager" label="难度" width="80">
+          <template #default="{ row }">
+            {{ ((row.difficulty_process + row.difficulty_cross_dept + row.difficulty_client) / 3).toFixed(1) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="due_date" label="截止" width="110" />
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
@@ -309,6 +359,11 @@ onMounted(async () => {
             show-word-limit
             placeholder="任务背景、要求、产出物等详细内容。"
           />
+        </el-form-item>
+        <el-form-item v-if="auth.isManager && detailTask" label="任务难度">
+          <el-tag size="small" effect="plain">流程 {{ detailTask.difficulty_process }}</el-tag>
+          <el-tag size="small" effect="plain" style="margin-left: 6px">跨部门 {{ detailTask.difficulty_cross_dept }}</el-tag>
+          <el-tag size="small" effect="plain" style="margin-left: 6px">客户协调 {{ detailTask.difficulty_client }}</el-tag>
         </el-form-item>
       </el-form>
 
@@ -390,6 +445,23 @@ onMounted(async () => {
             <el-radio-button v-for="(label, key) in priorityLabel" :key="key" :value="key">{{ label }}</el-radio-button>
           </el-radio-group>
         </el-form-item>
+        <el-form-item v-if="auth.isManager" label="任务难度">
+          <div class="difficulty-row">
+            <el-select v-model="form.difficulty_process" style="width: 108px">
+              <el-option v-for="(label, key) in difficultyLabel" :key="key" :label="label" :value="Number(key)" />
+            </el-select>
+            <el-select v-model="form.difficulty_cross_dept" style="width: 108px">
+              <el-option v-for="(label, key) in difficultyLabel" :key="key" :label="label" :value="Number(key)" />
+            </el-select>
+            <el-select v-model="form.difficulty_client" style="width: 108px">
+              <el-option v-for="(label, key) in difficultyLabel" :key="key" :label="label" :value="Number(key)" />
+            </el-select>
+            <el-button :loading="estimating" @click="aiEstimate">AI 评估</el-button>
+          </div>
+          <div class="muted" style="font-size: 12px; line-height: 1.5; margin-top: 4px">
+            依次为流程复杂度 / 跨部门协作 / 客户协调难度（1-5 分），用于效能评定加权；AI 评估后请人工确认。
+          </div>
+        </el-form-item>
         <el-form-item label="截止日期">
           <el-date-picker v-model="form.due_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
         </el-form-item>
@@ -401,3 +473,12 @@ onMounted(async () => {
     </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.difficulty-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+</style>

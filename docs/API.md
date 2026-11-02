@@ -16,13 +16,16 @@ Base URL：`http://localhost:9000/api`（本地开发与 Docker 部署一致；�
 | 删成员 | `DELETE /users/{id}`（名下有任务/日志/绩效时会被拒绝，需先处理） | admin |
 | 重置密码 | `PUT /users/{id}/password`，body `{new_password}` | admin |
 | 列任务 | `GET /tasks?status=&assignee_id=` | 登录用户 |
-| 建任务 | `POST /tasks`，body `{title, description, assignee_id, priority, due_date}` | admin/manager |
+| 建任务 | `POST /tasks`，body `{title, description, assignee_id, priority, due_date, difficulty_process?, difficulty_cross_dept?, difficulty_client?}`（难度 1-5，仅管理侧生效，成员自建固定 3） | admin/manager |
 | 改任务 | `PATCH /tasks/{id}`（管理者可改任意字段；负责人可改 status/description/progress，改动逐字段写入审计日志） | 管理者或负责人 |
+| 难度预填 | `POST /tasks/estimate-difficulty`，body `{title, description}`，返回三因素建议值 | admin/manager |
 | 任务改动记录 | `GET /tasks/{id}/changes`（逐字段 old→new 时间线） | 登录用户 |
 | 删任务 | `DELETE /tasks/{id}` | admin/manager |
 | 工作日志 | `GET/POST /worklogs`，AI 解析 `POST /worklogs/{id}/parse` | 登录用户 |
 | 阶段总结 | `GET /reports`；手动生成 `POST /reports/generate` body `{"kind": "weekly"\|"midweek"}`（周二/周五 17:00 自动生成） | 列表全员；生成仅管理者 |
 | 绩效分析 | `POST /analysis/monthly-review`，body `{month: "YYYY-MM", user_id?}` | 管理者 |
+| 效能 KPI 排名 | `GET /analysis/kpi?period_type=month\|quarter\|custom&period=YYYY-MM / YYYY-Qn&start=&end=` | admin |
+| KPI 评语与调度建议 | `POST /analysis/kpi/commentary`（参数同上，AI 生成，不落库） | admin |
 | 看板 | `GET /dashboard/summary`（`member_load` 仅 admin/manager 返回） | 管理者 |
 
 ## 约束
