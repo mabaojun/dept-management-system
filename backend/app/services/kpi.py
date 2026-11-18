@@ -8,9 +8,11 @@
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import Task, TaskChangeLog, User
+from app.models import Task, TaskChangeLog, TaskDifficultyScore, User
+from app.services import difficulty
 
 # 难度因素权重：流程复杂度 / 跨部门协作 / 客户协调难度
 FACTOR_WEIGHTS = {
@@ -118,13 +120,25 @@ def compute_kpi(
     start: date,
     end: date,
     user_ids: list[int] | None = None,
+    ensure_difficulty: bool = True,
 ) -> dict:
-    """按周期计算全员 KPI 与排名（仅管理侧调用）。"""
+    """按周期计算全员 KPI 与排名（仅管理侧调用）。
+
+    计算前会先补齐所有未核算 / 进展已变化任务的难度（AI 优先，失败退回规则），
+    保证难度加权口径一致。系统管理员不参与评分。
+    """
     period_days = (end - start).days + 1
     start_dt = datetime.combine(start, time.min)
     end_dt = datetime.combine(end + timedelta(days=1), time.min)
 
-    members = db.query(User).order_by(User.id).all()
+    diff_summary = (
+        difficulty.ensure_scores(db)
+        if ensure_difficulty
+        else {"scored": 0, "failed": 0, "pending": 0, "mode": "skipped"}
+    )
+
+    # 系统管理员是系统维护角色，不参与部门 KPI 评分与排名
+    members = db.query(User).filter(User.role != "admin").order_by(User.id).all()
     if user_ids:
         members = [m for m in members if m.id in set(user_ids)]
 
@@ -137,6 +151,13 @@ def compute_kpi(
         and (t.completed_at is None or t.completed_at.date() >= start)
     ]
     task_ids = {t.id for t in relevant}
+
+    score_counts = dict(
+        db.query(TaskDifficultyScore.task_id, func.count(TaskDifficultyScore.id))
+        .filter(TaskDifficultyScore.task_id.in_(task_ids))
+        .group_by(TaskDifficultyScore.task_id)
+        .all()
+    ) if task_ids else {}
 
     changes = (
         db.query(TaskChangeLog)
@@ -189,6 +210,12 @@ def compute_kpi(
                     "updates": updates,
                     "progress_updates": p_updates,
                     "progress": (t.progress or "")[:200],
+                    "difficulty_source": t.difficulty_source or "default",
+                    "difficulty_reason": (t.difficulty_reason or "")[:200],
+                    "difficulty_scored_at": (
+                        t.difficulty_scored_at.isoformat() if t.difficulty_scored_at else None
+                    ),
+                    "difficulty_score_count": int(score_counts.get(t.id, 0)),
                 }
             )
         details.sort(key=lambda d: d["points"], reverse=True)
@@ -252,6 +279,12 @@ def compute_kpi(
             "avg_kpi": round(sum(scored) / len(scored), 1) if scored else 0.0,
             "total_updates": sum(r["updates"] for r in rows),
             "stale_tasks": sum(r["stale_tasks"] for r in rows),
+            # 本次计算前补齐的难度核算统计
+            "difficulty_scored": diff_summary.get("scored", 0),
+            "difficulty_failed": diff_summary.get("failed", 0),
+            "difficulty_pending": diff_summary.get("pending", 0),
+            "difficulty_mode": diff_summary.get("mode", "none"),
+            "excluded_admin": True,
         },
         "members": ordered,
     }

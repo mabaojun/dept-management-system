@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-18T17:42:01+0800",
+  "servers": [
+    {
+      "id": "dagong-test",
+      "name": "大工测试服务器",
+      "host": "43.142.109.125",
+      "user": "root",
+      "port": 22,
+      "auth": "key",
+      "identity": "~/.ssh/id_ed25519",
+      "business": "联通部门管理系统（bmms / 青青草原牛马管理系统）",
+      "deploy_dir": "/bumenguanli/bmms",
+      "compose_project": "bmms",
+      "status_cmd": "cd /bumenguanli/bmms && echo -n 'VERSION: ' && cat VERSION && docker compose ps",
+      "status_doc": "docs/servers/dagong-test.md",
+      "last_checked": "2026-11-18T17:42:01+0800",
+      "notes": "同机 opt-backend(8000)/opt-db(127.0.0.1:5432)/portainer(9443)；restart=unless-stopped；geo 防火墙导致宿主机 localhost curl 超时；v0.7.0 已启用难度每日 03:00 核算",
+      "status_snapshot": "docs/servers/dagong-test.status.md",
+      "db_container": "bmms-backend-1",
+      "db_path": "/data/dev.db",
+      "backup_cmd": "docker run --rm -v bmms_backend-data:/data:ro -v /bumenguanli:/backup python:3.12-slim cp /data/dev.db /backup/db-backup-$(date +%Y%m%d-%H%M).db && ls -lh /bumenguanli/db-backup-*.db | tail -3",
+      "version": "0.7.0"
+    },
+    {
+      "id": "huyahao-crane",
+      "name": "胡业浩吊车系统服务器",
+      "host": "82.157.64.189",
+      "user": "root",
+      "port": 22,
+      "auth": "key",
+      "identity": "待提供",
+      "business": "胡业浩吊车系统",
+      "deploy_dir": "待确认",
+      "compose_project": "待确认",
+      "status_cmd": "",
+      "status_doc": "docs/servers/huyahao-crane.md",
+      "last_checked": null,
+      "notes": "用户暂不接入（2026-11-16）；保留待接入状态，后续提供密钥后再启用",
+      "version": "待确认"
+    },
+    {
+      "id": "server-122",
+      "name": "大工高性能服务器",
+      "host": "122.51.202.186",
+      "user": "root",
+      "port": 22,
+      "auth": "qr",
+      "identity": "~/.ssh/id_ed25519",
+      "business": "多业务：大桥浮基定位系统(8000) / 鳟鱼网箱 web(8088) / 815R 四路继电器(8090,9100) / 备考刷题(3000) / 眼镜 RTMP 推流(1935)",
+      "deploy_dir": "/opt（opt/trout-cage-web/usr815r-relay/mediamtx）+ /shuatixiton",
+      "compose_project": "opt / trout-cage-web / usr815r-relay / shuatixiton",
+      "status_cmd": "",
+      "status_doc": "docs/servers/server-122.md",
+      "last_checked": "2026-11-16T16:24:29+0800",
+      "notes": "扫码已接入；同机 6 个容器（5 套业务），restart=unless-stopped；操作前先确认业务归属",
+      "version": "多版本（待逐个确认）",
+      "status_snapshot": "docs/servers/server-122.status.md"
+    }
+  ]
+}

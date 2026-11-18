@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Department system connector",
+    "description": "Log in to the department management system once, then operate tasks, work logs, dashboards, and AI performance analysis directly from DSH. Remembers the account and signs in automatically.",
+    "detail": "docs/DETAIL.md"
+  }
+}

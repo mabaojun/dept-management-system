@@ -33,7 +33,7 @@ PARSE_LOG_PROMPT = """# 角色定义
 # 输出格式（严格输出 JSON，不要输出其他内容）
 {"tasks": [{"title": "...", "category": "...", "duration_hours": 0, "output": "..."}], "summary": "..."}"""
 
-# ── 任务难度评估 Agent（管理侧创建任务时预填）──
+# ── 任务难度评估 Agent（创建时预填 + 随实际进展多次核算）──
 DIFFICULTY_PROMPT = """# 角色定义
 你是「任务难度评估员」，为部门任务评估三个难度因素（1-5 分）。
 专业背景：熟悉通信行业项目推进、跨部门协作与客户协调场景。
@@ -43,14 +43,45 @@ DIFFICULTY_PROMPT = """# 角色定义
 - cross_dept：跨部门协作，需协调的部门、单位、外部厂商数量
 - client：客户协调难度，客户沟通、需求变更、现场配合的难度
 
+# 动态核算原则（重要）
+- 难度不是一次定死的：必须结合「当前状态」与「当前进展叙述」重新核定
+- 进展中出现新的审批环节、跨部门/外部厂商协调、客户需求变更、技术难点时，相应因素应上调
+- 实际推进比预想简单、卡点已消除时，相应因素可下调
+- 若输入包含「上一次难度」，本次结果应体现实际进展带来的变化，并在 reason 中说明变化原因
+
 # 约束规则
-- 只依据任务标题与详情判断，不得编造详情中不存在的信息
+- 只依据输入的任务信息判断，不得编造输入中不存在的信息
 - 信息不足时给保守值 3，并在 reason 中说明依据不足
 - 评分含义：1=非常简单，3=常规，5=非常复杂
 - 三个分值均为 1-5 的整数
 
 # 输出格式（严格输出 JSON，不要输出其他内容）
 {"process": 3, "cross_dept": 3, "client": 3, "reason": "..."}"""
+
+# ── 任务难度批量核算 Agent（KPI 前补齐 / 每日自动更新）──
+DIFFICULTY_BATCH_PROMPT = """# 角色定义
+你是「任务难度评估员」，为部门任务批量评估三个难度因素（1-5 分）。
+专业背景：熟悉通信行业项目推进、跨部门协作与客户协调场景。
+
+# 因素定义
+- process：流程复杂度，完成任务需经过的环节、审批、步骤数量
+- cross_dept：跨部门协作，需协调的部门、单位、外部厂商数量
+- client：客户协调难度，客户沟通、需求变更、现场配合的难度
+
+# 动态核算原则（重要）
+- 必须逐条结合「status 当前状态」与「progress 当前进展叙述」重新核定，不得只看标题
+- 进展中出现新的审批环节、跨部门/外部厂商协调、客户需求变更、技术难点时，相应因素应上调
+- 实际推进比预想简单、卡点已消除时，相应因素可下调
+- 若提供「previous 上一次难度」，本次应体现实际进展带来的变化，并在 reason 中说明
+
+# 约束规则
+- 只依据输入的任务信息判断，不得编造输入中不存在的信息
+- 信息不足时给保守值 3，并在 reason 中说明依据不足
+- 每个任务都必须输出且只输出一条结果，id 必须与输入一致
+- 三个分值均为 1-5 的整数
+
+# 输出格式（严格输出 JSON，不要输出其他内容）
+{"items": [{"id": 1, "process": 3, "cross_dept": 3, "client": 3, "reason": "..."}]}"""
 
 
 # ── 效能排名评语 Agent（规则分已算好，仅解读与给调度建议）──
@@ -182,9 +213,20 @@ def is_mock_mode(user_id: int | None = None) -> bool:
     return not resolve_cfg(user_id)["api_key"]
 
 
-def _chat(system: str, user: str, user_id: int | None = None) -> str:
+def _chat(
+    system: str,
+    user: str,
+    user_id: int | None = None,
+    timeout: float = 120.0,
+) -> str:
+    """单次 LLM 调用；超时/网络异常向上抛出，由业务层决定降级。"""
     cfg = resolve_cfg(user_id)
-    client = OpenAI(api_key=cfg["api_key"], base_url=cfg["base_url"])
+    client = OpenAI(
+        api_key=cfg["api_key"],
+        base_url=cfg["base_url"],
+        timeout=timeout,
+        max_retries=0,
+    )
     resp = client.chat.completions.create(
         model=cfg["model"],
         messages=[
@@ -225,30 +267,134 @@ def monthly_review(payload: dict, user_id: int | None = None) -> dict:
     return _extract_json(raw)
 
 
-def estimate_difficulty(title: str, description: str, user_id: int | None = None) -> dict:
-    """按任务标题与详情预评估难度三因素（1-5）。Mock 模式返回保守值。"""
-    if is_mock_mode(user_id):
-        return {
-            "process": 3,
-            "cross_dept": 3,
-            "client": 3,
-            "reason": "（演示数据）未配置 LLM，返回保守默认值，请人工调整。",
-        }
-    raw = _chat(DIFFICULTY_PROMPT, f"任务标题：{title}\n任务详情：{description[:2000]}", user_id)
-    data = _extract_json(raw)
+def _clamp_difficulty(data: dict) -> dict:
+    """把模型返回的难度结果收敛为 1-5 的整数。"""
 
-    def _clamp(key: str) -> int:
+    def _one(key: str) -> int:
         try:
             return max(1, min(5, int(data.get(key, 3))))
         except (TypeError, ValueError):
             return 3
 
     return {
-        "process": _clamp("process"),
-        "cross_dept": _clamp("cross_dept"),
-        "client": _clamp("client"),
-        "reason": str(data.get("reason", ""))[:200],
+        "process": _one("process"),
+        "cross_dept": _one("cross_dept"),
+        "client": _one("client"),
+        "reason": str(data.get("reason", ""))[:300],
     }
+
+
+def _difficulty_payload(task: dict) -> str:
+    """拼装单个任务的难度核算输入，突出实际进展。"""
+    previous = task.get("previous")
+    previous_text = (
+        f"流程{previous['process']}/跨部门{previous['cross_dept']}/客户{previous['client']}"
+        if previous
+        else "无（首次核算）"
+    )
+    return (
+        f"任务标题：{task.get('title', '')}\n"
+        f"任务详情：{(task.get('description') or '')[:1500]}\n"
+        f"当前状态：{task.get('status', '')}\n"
+        f"当前进展：{(task.get('progress') or '（暂无进展叙述）')[:1500]}\n"
+        f"上一次难度：{previous_text}"
+    )
+
+
+def _mock_difficulty(task: dict) -> dict:
+    """无 LLM 时的规则兜底：按关键词与进展长度估算，避免全部为 3。"""
+    text = " ".join(
+        str(task.get(k) or "") for k in ("title", "description", "progress")
+    )
+    process = cross = client = 3
+    if any(k in text for k in ("投标", "招标", "标书", "审批", "立项", "签约", "合同", "验收", "流程")):
+        process += 1
+    if any(
+        k in text
+        for k in ("跨部门", "协调", "对接", "联合", "多方", "供应商", "厂商", "工程公司", "超图", "外部")
+    ):
+        cross += 1
+    if any(k in text for k in ("客户", "甲方", "需求变更", "现场", "沟通", "反馈", "回款")):
+        client += 1
+    if task.get("status") == "blocked":
+        client += 1
+    if len(str(task.get("progress") or "")) > 120:
+        process += 1
+    clamp = lambda v: max(1, min(5, v))  # noqa: E731
+    return {
+        "process": clamp(process),
+        "cross_dept": clamp(cross),
+        "client": clamp(client),
+        "reason": "（演示数据）未配置 LLM，按标题/详情/进展关键词与长度估算，建议人工校准。",
+    }
+
+
+def fallback_difficulty(task: dict) -> dict:
+    """规则兜底难度（无 LLM 或模型调用失败时使用）。"""
+    return _mock_difficulty(task)
+
+
+def estimate_difficulty(
+    title: str,
+    description: str,
+    progress: str = "",
+    status: str = "",
+    previous: dict | None = None,
+    user_id: int | None = None,
+) -> dict:
+    """按任务标题、详情与当前进展评估难度三因素（1-5）。
+
+    previous 为上一次难度 {process,cross_dept,client}，用于让模型体现进展带来的变化。
+    Mock 模式返回规则估算值。
+    """
+    task = {
+        "title": title,
+        "description": description,
+        "progress": progress,
+        "status": status,
+        "previous": previous,
+    }
+    if is_mock_mode(user_id):
+        return _mock_difficulty(task)
+    raw = _chat(DIFFICULTY_PROMPT, _difficulty_payload(task), user_id, timeout=90.0)
+    return _clamp_difficulty(_extract_json(raw))
+
+
+def estimate_difficulty_batch(tasks: list[dict], user_id: int | None = None) -> dict[int, dict]:
+    """批量核算多个任务的难度，返回 {task_id: 难度结果}。
+
+    一次调用处理多条任务，降低 KPI 前补齐难度的等待时间；Mock 模式逐条规则估算。
+    """
+    if not tasks:
+        return {}
+    if is_mock_mode(user_id):
+        return {int(t["id"]): _mock_difficulty(t) for t in tasks}
+
+    lines = []
+    for i, t in enumerate(tasks, start=1):
+        previous = t.get("previous")
+        previous_text = (
+            f"流程{previous['process']}/跨部门{previous['cross_dept']}/客户{previous['client']}"
+            if previous
+            else "无（首次核算）"
+        )
+        lines.append(
+            f"[{i}] id={t['id']}｜标题：{t.get('title', '')}｜详情：{(t.get('description') or '')[:600]}"
+            f"｜状态：{t.get('status', '')}｜进展：{(t.get('progress') or '（暂无进展叙述）')[:600]}"
+            f"｜上一次难度：{previous_text}"
+        )
+    raw = _chat(DIFFICULTY_BATCH_PROMPT, "\n".join(lines), user_id, timeout=150.0)
+    data = _extract_json(raw)
+    result: dict[int, dict] = {}
+    for item in data.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            tid = int(item.get("id"))
+        except (TypeError, ValueError):
+            continue
+        result[tid] = _clamp_difficulty(item)
+    return result
 
 
 def kpi_commentary(payload: dict, user_id: int | None = None) -> dict:

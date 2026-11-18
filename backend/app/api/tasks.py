@@ -1,13 +1,20 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.deps import MANAGEMENT_ROLES, get_current_user, require_roles
 from app.db.base import get_db
-from app.models import Task, TaskChangeLog, User
-from app.schemas import DifficultyEstimateIn, TaskChangeLogOut, TaskCreate, TaskOut, TaskUpdate
-from app.services import ai
+from app.models import Task, TaskChangeLog, TaskDifficultyScore, User
+from app.schemas import (
+    DifficultyEstimateIn,
+    DifficultyScoreOut,
+    TaskChangeLogOut,
+    TaskCreate,
+    TaskOut,
+    TaskUpdate,
+)
+from app.services import ai, difficulty
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -100,6 +107,13 @@ def create_task(
     db.commit()
     for t in tasks:
         db.refresh(t)
+    # 管理侧显式调整过难度 → 记为人工基线；仍为默认 3/3/3 的任务留待 AI 按进展核算
+    if user.role in MANAGEMENT_ROLES and any(
+        getattr(t, f) != 3 for t in tasks for f in DIFFICULTY_FIELDS
+    ):
+        for t in tasks:
+            difficulty.record_manual(db, t, operator=user.name)
+        db.commit()
     return tasks
 
 
@@ -108,16 +122,23 @@ def estimate_difficulty(
     body: DifficultyEstimateIn,
     user: User = Depends(get_current_user),
 ):
-    """按任务标题与详情预评估三个难度因素，供管理侧创建任务时预填。"""
+    """按任务标题、详情与当前进展预评估难度，供管理侧创建/编辑时预填。"""
     if user.role not in MANAGEMENT_ROLES:
         raise HTTPException(status_code=403, detail="仅管理侧可评估任务难度")
-    return ai.estimate_difficulty(body.title, body.description, user_id=user.id)
+    return ai.estimate_difficulty(
+        body.title,
+        body.description,
+        progress=body.progress,
+        status=body.status,
+        user_id=user.id,
+    )
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
 def update_task(
     task_id: int,
     body: TaskUpdate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -145,9 +166,11 @@ def update_task(
 
     # 审计：逐字段比对旧值，有实际变化才记录
     logs = []
+    changed_fields: set[str] = set()
     for k, v in changes.items():
         old = getattr(task, k)
         if _fmt(old) != _fmt(v):
+            changed_fields.add(k)
             logs.append(
                 TaskChangeLog(
                     task_id=task.id,
@@ -161,6 +184,15 @@ def update_task(
         setattr(task, k, v)
     db.add_all(logs)
     db.commit()
+
+    if changed_fields & set(DIFFICULTY_FIELDS) and is_manager:
+        # 管理侧手动校准：立即固化基线，阻止后台 AI 覆盖
+        difficulty.record_manual(db, task, operator=user.name)
+        db.commit()
+    elif changed_fields & {"title", "description", "progress", "status"}:
+        # 实际进展变化 → 后台按新进展重新核算，历史表会多一条记录
+        background_tasks.add_task(difficulty.rescore_task, task.id, user.id, False)
+
     db.refresh(task)
     return task
 
@@ -211,6 +243,42 @@ def list_task_changes(
         )
         for r in rows
     ]
+
+
+@router.get("/{task_id}/difficulty-scores", response_model=list[DifficultyScoreOut])
+def list_difficulty_scores(
+    task_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """任务难度核算历史（按时间倒序）：每次随进展重算都会留痕。"""
+    task = db.get(Task, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    if user.role not in MANAGEMENT_ROLES and task.assignee_id != user.id:
+        raise HTTPException(status_code=403, detail="只能查看自己任务的难度核算记录")
+    return (
+        db.query(TaskDifficultyScore)
+        .filter(TaskDifficultyScore.task_id == task_id)
+        .order_by(TaskDifficultyScore.created_at.desc(), TaskDifficultyScore.id.desc())
+        .limit(100)
+        .all()
+    )
+
+
+@router.post("/{task_id}/difficulty/rescore", response_model=TaskOut)
+def rescore_difficulty(
+    task_id: int,
+    user: User = Depends(require_roles("admin", "manager")),
+    db: Session = Depends(get_db),
+):
+    """管理侧手动触发一次难度重算（按当前实际进展）。"""
+    result = difficulty.rescore_task(task_id, user_id=user.id, force=True)
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail="任务不存在")
+    task = db.get(Task, task_id)
+    db.refresh(task)
+    return task
 
 
 @router.delete("/{task_id}", status_code=204)

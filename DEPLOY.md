@@ -18,6 +18,19 @@
 
 **核心原则：一个系统只允许存在一个 compose 项目目录。** 禁止把新版本解压到新目录后两套同时跑（历史事故：`dept-console` 与新目录并存，争抢 8080/9000 端口导致启动失败）。
 
+### 1.1 服务器实测现状（2026-11-18 SSH 核实）
+
+| 项 | 现状 |
+|---|---|
+| 主机 | `43.142.109.125` / `VM-0-11-ubuntu` / Ubuntu 24.04.4 LTS / 2 核 1.9G 内存 / 40G 磁盘（用 32%） |
+| 项目版本 | **v0.7.0**（2026-11-18 升级完成） |
+| 项目容器 | `bmms-backend-1`、`bmms-frontend-1`，restart=`unless-stopped` |
+| 同机其他容器 | `opt-backend-1`(8000)、`opt-db-1`(127.0.0.1:5432)、`portainer`(9443)——**不得 stop/down/rm** |
+| 回滚包 | `releases` 现有 v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 |
+| 备份 | `/bumenguanli/db-backup-*.db` 最新 2026-11-18 17:23（v0.7.0 升级前），后续升级仍需重新备份 |
+
+> **健康检查坑**：服务器有 `YJ-FIREWALL-INPUT` geo 规则，宿主机 `curl 127.0.0.1:8080/9000` 会被 DROP 超时；请用 `./scripts/server_ops.py status dagong-test`、容器内请求或公网 `http://43.142.109.125:8080/api/health`，不要据此判断服务挂了。
+
 ---
 
 ## 2. 部署包命名规范（强制）
@@ -42,6 +55,8 @@ bmms-v{主}.{次}.{修订}-{日期}.tar.gz
 cd /Users/goofy/项目/联通部门管理系统
 # 若本次有功能升级，先改 VERSION 文件，再打包
 ./scripts/package.sh
+# DSH 沙箱内父目录可能不可写，用 PACKAGE_DIR=. 输出到项目内：
+PACKAGE_DIR=. ./scripts/package.sh
 ```
 
 脚本自动完成三件事：
@@ -85,9 +100,13 @@ docker image prune -f
 ## 5. 验证清单（每项必查）
 
 ```bash
+./scripts/server_ops.py status dagong-test            # 本机另开终端执行：版本 + 容器 + 容器内健康检查
 docker compose ps                     # bmms-backend / bmms-frontend 均为 Up
 docker compose logs backend --tail 30 # 出现「scheduler:下次阶段总结生成：…」
-curl -s -X POST http://localhost:9000/api/auth/login \
+
+# 注意：宿主机 localhost:9000 会被 geo 防火墙 DROP，用公网 8080 或容器内请求
+curl -s http://43.142.109.125:8080/api/health
+curl -s -X POST http://43.142.109.125:8080/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"你的密码"}' | head -c 100   # 返回 token
 ```

@@ -5,6 +5,7 @@ import type {
   DifficultyEstimateOut,
   KpiCommentaryOut,
   KpiOut,
+  DifficultyScoreOut,
   KnowledgeAskOut,
   KnowledgeItemOut,
   KnowledgePageOut,
@@ -54,8 +55,16 @@ export const archiveTask = (id: number) => http.post<unknown, TaskOut>(`/tasks/$
 export const reopenTask = (id: number) => http.post<unknown, TaskOut>(`/tasks/${id}/reopen`)
 export const getTaskChanges = (id: number) =>
   http.get<unknown, TaskChangeLogOut[]>(`/tasks/${id}/changes`)
-export const estimateDifficulty = (body: { title: string; description?: string }) =>
-  http.post<unknown, DifficultyEstimateOut>('/tasks/estimate-difficulty', body)
+export const estimateDifficulty = (body: {
+  title: string
+  description?: string
+  progress?: string
+  status?: string
+}) => http.post<unknown, DifficultyEstimateOut>('/tasks/estimate-difficulty', body)
+export const getDifficultyScores = (id: number) =>
+  http.get<unknown, DifficultyScoreOut[]>(`/tasks/${id}/difficulty-scores`)
+export const rescoreDifficulty = (id: number) =>
+  http.post<unknown, TaskOut>(`/tasks/${id}/difficulty/rescore`, null, { timeout: 180000 })
 
 // ── worklogs ──
 export const listWorklogs = (params?: { month?: string; user_id?: number }) =>
@@ -77,13 +86,19 @@ export const getKpiRanking = (params: {
   period?: string
   start?: string
   end?: string
-}) => http.get<unknown, KpiOut>('/analysis/kpi', { params })
+}) => http.get<unknown, KpiOut>('/analysis/kpi', { params, timeout: 300000 })
 export const getKpiCommentary = (params: {
   period_type: 'month' | 'quarter' | 'custom'
   period?: string
   start?: string
   end?: string
-}) => http.post<unknown, KpiCommentaryOut>('/analysis/kpi/commentary', null, { params })
+}) => http.post<unknown, KpiCommentaryOut>('/analysis/kpi/commentary', null, { params, timeout: 300000 })
+export const refreshKpiDifficulty = (force = false) =>
+  http.post<unknown, { ok: boolean; scored: number; failed: number; pending: number; mode: string }>(
+    '/analysis/kpi/difficulty/refresh',
+    null,
+    { params: { force }, timeout: 300000 },
+  )
 
 // ── 阶段工作总结 ──
 export const listReports = () => http.get<unknown, PeriodReportOut[]>('/reports')

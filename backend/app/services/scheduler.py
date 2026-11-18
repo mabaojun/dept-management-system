@@ -1,4 +1,4 @@
-"""定时调度：阶段工作总结（周二/周五 17:00）+ 天气播报（每天 0 点/12 点）。
+"""定时调度：阶段总结（周二/周五 17:00）+ 天气（每天 0/12 点）+ 难度核算（每天 03:00）。
 
 轻量实现（不引入 APScheduler）：asyncio 循环计算距下个触发点的秒数后休眠。
 服务重启后自动重新对齐到下一个触发点。
@@ -16,6 +16,8 @@ REPORT_TIMES: dict[int, tuple[str, time]] = {
 }
 # 天气播报：每天 0 点与 12 点各抓取一次
 WEATHER_TIMES: tuple[time, ...] = (time(0, 0), time(12, 0))
+# 任务难度：每天凌晨 03:00 按最新进展重算所有失效任务
+DIFFICULTY_TIME = time(3, 0)
 
 
 def _next_event(now: datetime) -> tuple[datetime, str]:
@@ -32,6 +34,9 @@ def _next_event(now: datetime) -> tuple[datetime, str]:
             run_at = datetime.combine(day, at)
             if run_at > now:
                 candidates.append((run_at, "weather"))
+        run_at = datetime.combine(day, DIFFICULTY_TIME)
+        if run_at > now:
+            candidates.append((run_at, "difficulty"))
         if candidates:
             break
     if not candidates:
@@ -65,6 +70,13 @@ def _run(kind: str) -> None:
         with SessionLocal() as db:
             report = generate_period_report(db, report_kind)
         logger.info("阶段总结已生成 #%s kind=%s", report.id, report_kind)
+    elif kind == "difficulty":
+        from app.db.base import SessionLocal
+        from app.services import difficulty
+
+        with SessionLocal() as db:
+            stats = difficulty.refresh_all(db)
+        logger.info("每日任务难度核算完成：%s", stats)
     else:
         from app.services.weather import run_weather_job
 

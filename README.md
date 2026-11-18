@@ -1,18 +1,20 @@
 # 部门数字化管理终端
 
-部门工作任务、工作日志与 AI 绩效分析一体化管理系统（内部系统）。
+部门工作任务、工作日志与 AI 绩效分析一体化管理系统（内部系统）。当前版本 **v0.7.0**。
 
 ## 功能模块
 
 | 模块 | 说明 |
 |---|---|
-| 数据看板 | 任务状态分布、近 14 天完成趋势、成员任务负载、最近未完成任务 |
-| 任务管理 | 建任务 / 指派 / 进度跟进 / 状态流转（待开始、进行中、已完成、受阻），全量字段改动审计 |
+| 数据看板 | 任务状态分布、近 14 天完成趋势、成员任务负载、最近未完成任务；首页公告栏 + 平阴天气 |
+| 任务管理 | 建任务 / 协作人 / 指派 / 进展叙述 / 状态流转（待开始、进行中、已完成、受阻），难度三因素（1–5）与全量字段改动审计 |
 | 工作日志 | 成员提交日志，AI 自动解析任务关联与工时 |
-| AI 绩效分析 | 月度绩效参考意见（OpenAI 兼容协议，默认 DeepSeek；未配 Key 时降级 Mock 演示） |
+| AI 绩效分析 | 月度绩效参考意见（逐任务评定 + 更新频率 + 难度；OpenAI 兼容协议，默认 DeepSeek；未配 Key 时降级 Mock 演示） |
+| 效能 KPI 排名 | 月度 / 季度 / 自定义周期，难度加权 × 产出 × 跟进，同周期归一 0–100；仅管理员可见，附 AI 评语与调度建议 |
 | 阶段总结 | 每周二 / 周五 17:00 自动生成，支持手动触发 |
+| 知识库 | 全员收集（pdf/docx/xlsx/ppt/txt/md/图片等附件）、AI 摘要与关键词、检索与知识问答；仅管理员可改删/置顶 |
 | 成员管理 | 账号增删、密码重置、角色分配 |
-| 系统设置 | LLM 接入配置（仅管理员，DB 配置优先于 .env） |
+| 系统设置 | LLM 接入配置（仅管理员，DB 配置优先于 .env）；成员可绑定个人 AI Key |
 
 ## 技术栈
 
@@ -34,6 +36,16 @@
 ## 快速开始（本地开发）
 
 ```bash
+# 推荐：一键环境自检 + 启动后端 9000 / 前端 5174
+./scripts/dev.sh doctor
+./scripts/dev.sh start
+./scripts/dev.sh verify     # 健康检查 + 管理员登录 + 接口冒烟
+./scripts/dev.sh stop
+```
+
+手工启动（等价）：
+
+```bash
 # 后端（默认 SQLite，首次启动自动建表并创建初始管理员）
 cd backend
 python -m venv .venv && source .venv/bin/activate
@@ -46,6 +58,8 @@ cd frontend
 npm install
 npm run dev   # http://localhost:5174
 ```
+
+> 本地后端只读 `backend/.env`，不读根 `.env`；根 `.env` 供 Docker/打包使用。详见 [开发环境](docs/开发环境.md)。
 
 初始管理员账号：`admin`（密码由 `ADMIN_PASSWORD` 配置，默认 `admin123`，上线务必修改）。
 初始成员账号用户名为姓名全拼（如 qiujinbao、chenzhuo），初始密码由管理员掌握并可在成员管理页重置。
@@ -71,11 +85,24 @@ docker compose up -d --build
 ```
 ├── backend/            # FastAPI 后端（app/api 接口层、app/services 业务层、app/models 数据模型）
 ├── frontend/           # Vue3 前端（src/views 页面、src/api 接口封装）
+├── docs/               # 项目文档（索引、概览、开发环境、开发规范、API）
+├── scripts/dev.sh      # 本地开发环境管理（启动/停止/状态/日志/验证）
+├── scripts/package.sh  # 一键打包发版
+├── scripts/server_ops.py # 多服务器接入/状态刷新/变更记录
+├── servers/registry.json # 服务器注册表
+├── .dsh/skills/        # DSH 项目技能（dept-dev / dept-release + 既有业务技能）
 ├── docker-compose.yml  # 编排：backend(9000) + frontend/nginx(8080)
-├── .env.example        # 环境变量样例
-└── docs/API.md         # API 速查
+├── .env.example        # 环境变量样例（Docker/打包用）
+└── DEPLOY.md           # 部署升级强制规范
 ```
 
 ## 更多文档
 
-- [API 速查](docs/API.md)
+- [文档索引](docs/README.md) — 接手项目从这里开始
+- [DSH 工作台](docs/DSH工作台.md) — 在本项目里用 DSH 管理开发的入口
+- [服务器管理](docs/服务器清单.md) — 联通云 SSH 接入、版本状态与同机容器边界
+- [项目概览](docs/项目概览.md) — 模块、架构、数据模型、权限、版本历史
+- [开发环境](docs/开发环境.md) — 本机准备、启停、数据库、AI 配置、排障
+- [开发规范](docs/开发规范.md) — 代码/文档/发版/git 约定
+- [API 速查](docs/API.md) — 46 个端点、权限与枚举
+- [部署升级规范](DEPLOY.md) — 打包、服务器升级、回滚、红线

@@ -87,6 +87,23 @@ class TaskUpdate(BaseModel):
 class DifficultyEstimateIn(BaseModel):
     title: str
     description: str = ""
+    progress: str = ""
+    status: str = ""
+
+
+class DifficultyScoreOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    task_id: int
+    difficulty_process: int
+    difficulty_cross_dept: int
+    difficulty_client: int
+    reason: str
+    source: str
+    status: str
+    progress_snapshot: str
+    created_at: datetime
 
 
 class TaskOut(BaseModel):
@@ -107,6 +124,9 @@ class TaskOut(BaseModel):
     difficulty_process: int
     difficulty_cross_dept: int
     difficulty_client: int
+    difficulty_scored_at: datetime | None
+    difficulty_source: str
+    difficulty_reason: str
 
 
 class TaskChangeLogOut(BaseModel):

@@ -8,7 +8,7 @@ from app.core.deps import MANAGEMENT_ROLES, get_current_user, require_roles
 from app.db.base import get_db
 from app.models import PerformanceReview, Task, TaskChangeLog, User, WorkLog
 from app.schemas import MonthlyReviewIn, ReviewOut
-from app.services import ai, kpi
+from app.services import ai, difficulty, kpi
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
@@ -33,6 +33,8 @@ def monthly_review(
     target = db.get(User, target_id)
     if target is None:
         raise HTTPException(status_code=404, detail="成员不存在")
+    if target.role == "admin":
+        raise HTTPException(status_code=400, detail="系统管理员不参与评分")
 
     # ── 任务统计（评定重点：逐任务进展 + 更新频率，日志仅作辅助）──
     tasks = (
@@ -41,6 +43,8 @@ def monthly_review(
         .order_by(Task.updated_at.desc())
         .all()
     )
+    # 评分前先按实际进展补齐难度，避免用旧难度做评定
+    difficulty.ensure_scores(db, tasks=tasks, user_id=user.id)
     status_counter = Counter(t.status for t in tasks)
     task_stats = {
         "total": len(tasks),
@@ -162,6 +166,17 @@ def kpi_ranking(
     data = kpi.compute_kpi(db, s, e, ids)
     data["period"].update({"type": period_type, "label": label})
     return data
+
+
+@router.post("/kpi/difficulty/refresh")
+def refresh_kpi_difficulty(
+    force: bool = False,
+    user: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+):
+    """按实际进展重算任务难度（管理侧手动刷新；force=true 全量重算）。"""
+    stats = difficulty.refresh_all(db, user_id=user.id, force=force)
+    return {"ok": True, **stats}
 
 
 @router.post("/kpi/commentary")

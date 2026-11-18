@@ -28,6 +28,22 @@ export interface TaskOut {
   difficulty_process: number
   difficulty_cross_dept: number
   difficulty_client: number
+  difficulty_scored_at: string | null
+  difficulty_source: 'ai' | 'manual' | 'rule' | string
+  difficulty_reason: string
+}
+
+export interface DifficultyScoreOut {
+  id: number
+  task_id: number
+  difficulty_process: number
+  difficulty_cross_dept: number
+  difficulty_client: number
+  reason: string
+  source: 'ai' | 'manual' | 'rule' | string
+  status: string
+  progress_snapshot: string
+  created_at: string
 }
 
 export interface TaskChangeLogOut {
@@ -95,6 +111,10 @@ export interface KpiTaskDetail {
   updates: number
   progress_updates: number
   progress: string
+  difficulty_source: string
+  difficulty_reason: string
+  difficulty_scored_at: string | null
+  difficulty_score_count: number
 }
 
 export interface KpiMember {
@@ -132,6 +152,11 @@ export interface KpiSummary {
   avg_kpi: number
   total_updates: number
   stale_tasks: number
+  difficulty_scored: number
+  difficulty_failed: number
+  difficulty_pending: number
+  difficulty_mode: string
+  excluded_admin: boolean
 }
 
 export interface KpiOut {

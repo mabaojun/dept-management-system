@@ -28,6 +28,7 @@ from app.models import (  # noqa: F401 确保模型注册
     PeriodReport,
     Task,
     TaskChangeLog,
+    TaskDifficultyScore,
     User,
     UserAiConfig,
     WeatherReport,
@@ -45,6 +46,10 @@ _MIGRATIONS: dict[str, str] = {
     "tasks.difficulty_process": "ALTER TABLE tasks ADD COLUMN difficulty_process INTEGER NOT NULL DEFAULT 3",
     "tasks.difficulty_cross_dept": "ALTER TABLE tasks ADD COLUMN difficulty_cross_dept INTEGER NOT NULL DEFAULT 3",
     "tasks.difficulty_client": "ALTER TABLE tasks ADD COLUMN difficulty_client INTEGER NOT NULL DEFAULT 3",
+    "tasks.difficulty_scored_at": "ALTER TABLE tasks ADD COLUMN difficulty_scored_at TIMESTAMP",
+    "tasks.difficulty_source": "ALTER TABLE tasks ADD COLUMN difficulty_source VARCHAR(16) NOT NULL DEFAULT ''",
+    "tasks.difficulty_reason": "ALTER TABLE tasks ADD COLUMN difficulty_reason TEXT NOT NULL DEFAULT ''",
+    "tasks.difficulty_digest": "ALTER TABLE tasks ADD COLUMN difficulty_digest VARCHAR(64) NOT NULL DEFAULT ''",
 }
 
 

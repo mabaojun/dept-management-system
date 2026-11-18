@@ -40,14 +40,50 @@ class Task(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     # 当前进展叙述：负责人在界面上更新
     progress: Mapped[str] = mapped_column(Text, default="")
-    # 任务难度三因素（1-5 分，仅管理侧可调整）：流程复杂度 / 跨部门协作 / 客户协调难度
+    # 任务难度三因素（1-5 分）：取最新一次核算结果（AI 多次核算 / 管理侧手工校准）
     difficulty_process: Mapped[int] = mapped_column(Integer, default=3)
     difficulty_cross_dept: Mapped[int] = mapped_column(Integer, default=3)
     difficulty_client: Mapped[int] = mapped_column(Integer, default=3)
+    # 难度核算元信息：最近核算时间 / 来源 / 依据 / 核算内容指纹
+    # source: ai=AI 按实际进展核算 / manual=管理员手工调整 / rule=无 LLM 时规则兜底
+    difficulty_scored_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    difficulty_source: Mapped[str] = mapped_column(String(16), default="")
+    difficulty_reason: Mapped[str] = mapped_column(Text, default="")
+    # 内容指纹：标题/详情/进展/状态变化后自动失效，触发下一次核算
+    difficulty_digest: Mapped[str] = mapped_column(String(64), default="")
 
     changes: Mapped[list["TaskChangeLog"]] = relationship(
         "TaskChangeLog", back_populates="task", cascade="all, delete-orphan"
     )
+    difficulty_scores: Mapped[list["TaskDifficultyScore"]] = relationship(
+        "TaskDifficultyScore", back_populates="task", cascade="all, delete-orphan"
+    )
+
+
+class TaskDifficultyScore(Base):
+    """任务难度核算历史：同一个任务可随实际进展多次核算，保留每次结果。
+
+    KPI 使用 tasks 表上的最新分值，本表用于审计与解释「难度是怎么变过来的」。
+    """
+
+    __tablename__ = "task_difficulty_scores"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), index=True)
+    difficulty_process: Mapped[int] = mapped_column(Integer, default=3)
+    difficulty_cross_dept: Mapped[int] = mapped_column(Integer, default=3)
+    difficulty_client: Mapped[int] = mapped_column(Integer, default=3)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    # ai / manual / rule
+    source: Mapped[str] = mapped_column(String(16), default="ai")
+    # 本次核算所依据的内容指纹
+    digest: Mapped[str] = mapped_column(String(64), default="")
+    # 核算时任务状态与进展快照（摘要），便于回看历史
+    status: Mapped[str] = mapped_column(String(16), default="")
+    progress_snapshot: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    task: Mapped[Task] = relationship("Task", back_populates="difficulty_scores")
 
 
 class TaskChangeLog(Base):

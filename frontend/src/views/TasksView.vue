@@ -8,13 +8,15 @@ import {
   createTask,
   deleteTask,
   estimateDifficulty,
+  getDifficultyScores,
   getTaskChanges,
   listTasks,
   listUsers,
   reopenTask,
+  rescoreDifficulty,
   updateTask,
 } from '@/api'
-import type { TaskChangeLogOut, TaskOut, UserOut } from '@/api/types'
+import type { DifficultyScoreOut, TaskChangeLogOut, TaskOut, UserOut } from '@/api/types'
 
 const auth = useAuthStore()
 
@@ -64,6 +66,12 @@ const difficultyLabel: Record<number, string> = {
   4: '4 较复杂',
   5: '5 很复杂',
 }
+const difficultySourceLabel: Record<string, string> = {
+  ai: 'AI 按进展核算',
+  manual: '管理员手动调整',
+  rule: '规则兜底',
+  default: '未核算',
+}
 
 async function aiEstimate() {
   if (!form.value.title.trim()) return ElMessage.warning('请先填写任务标题')
@@ -72,6 +80,8 @@ async function aiEstimate() {
     const r = await estimateDifficulty({
       title: form.value.title.trim(),
       description: form.value.description,
+      progress: editing.value?.progress,
+      status: editing.value?.status,
     })
     form.value.difficulty_process = r.process
     form.value.difficulty_cross_dept = r.cross_dept
@@ -106,13 +116,16 @@ const detailVisible = ref(false)
 const detailTask = ref<TaskOut | null>(null)
 const detailForm = ref({ status: '', description: '', progress: '' })
 const detailChanges = ref<TaskChangeLogOut[]>([])
+const detailScores = ref<DifficultyScoreOut[]>([])
 const detailLoading = ref(false)
+const rescoring = ref(false)
 
 function openDetail(task: TaskOut) {
   detailTask.value = task
   detailForm.value = { status: task.status, description: task.description, progress: task.progress }
   detailVisible.value = true
   loadChanges(task.id)
+  loadDifficultyScores(task.id)
 }
 
 async function loadChanges(taskId: number) {
@@ -121,6 +134,24 @@ async function loadChanges(taskId: number) {
     detailChanges.value = await getTaskChanges(taskId)
   } finally {
     detailLoading.value = false
+  }
+}
+
+async function loadDifficultyScores(taskId: number) {
+  detailScores.value = await getDifficultyScores(taskId)
+}
+
+async function doRescore() {
+  if (!detailTask.value) return
+  rescoring.value = true
+  try {
+    const updated = await rescoreDifficulty(detailTask.value.id)
+    detailTask.value = updated
+    await loadDifficultyScores(updated.id)
+    ElMessage.success('已按当前实际进展重新核算难度')
+    reload()
+  } finally {
+    rescoring.value = false
   }
 }
 
@@ -361,11 +392,46 @@ onMounted(async () => {
           />
         </el-form-item>
         <el-form-item v-if="auth.isManager && detailTask" label="任务难度">
-          <el-tag size="small" effect="plain">流程 {{ detailTask.difficulty_process }}</el-tag>
-          <el-tag size="small" effect="plain" style="margin-left: 6px">跨部门 {{ detailTask.difficulty_cross_dept }}</el-tag>
-          <el-tag size="small" effect="plain" style="margin-left: 6px">客户协调 {{ detailTask.difficulty_client }}</el-tag>
+          <div>
+            <el-tag size="small" effect="plain">流程 {{ detailTask.difficulty_process }}</el-tag>
+            <el-tag size="small" effect="plain" style="margin-left: 6px">跨部门 {{ detailTask.difficulty_cross_dept }}</el-tag>
+            <el-tag size="small" effect="plain" style="margin-left: 6px">客户协调 {{ detailTask.difficulty_client }}</el-tag>
+            <el-button size="small" style="margin-left: 8px" :loading="rescoring" @click="doRescore">
+              按当前进展重算
+            </el-button>
+            <div class="muted" style="font-size: 12px; line-height: 1.6; margin-top: 4px">
+              来源：{{ difficultySourceLabel[detailTask.difficulty_source || 'default'] ?? detailTask.difficulty_source }}
+              <template v-if="detailTask.difficulty_scored_at">
+                ｜ 最近核算：{{ new Date(detailTask.difficulty_scored_at).toLocaleString('zh-CN') }}
+              </template>
+              <template v-if="detailTask.difficulty_reason">
+                <br />依据：{{ detailTask.difficulty_reason }}
+              </template>
+            </div>
+          </div>
         </el-form-item>
       </el-form>
+
+      <el-divider content-position="left">难度核算历史（随实际进展多次核算）</el-divider>
+      <div style="max-height: 220px; overflow: auto">
+        <el-empty v-if="!detailScores.length" description="暂无核算记录" :image-size="50" />
+        <el-timeline v-else style="padding-left: 4px">
+          <el-timeline-item
+            v-for="s in detailScores"
+            :key="s.id"
+            :timestamp="`${difficultySourceLabel[s.source] ?? s.source} · ${new Date(s.created_at).toLocaleString('zh-CN')}`"
+            placement="top"
+            :type="s.source === 'manual' ? 'warning' : 'success'"
+          >
+            <b>
+              流程 {{ s.difficulty_process }} / 跨部门 {{ s.difficulty_cross_dept }} / 客户协调
+              {{ s.difficulty_client }}
+            </b>
+            <span class="muted" style="font-size: 12px">（当时状态：{{ statusLabel[s.status] ?? s.status }}）</span>
+            <div v-if="s.reason" class="muted" style="font-size: 12px; white-space: pre-wrap">{{ s.reason }}</div>
+          </el-timeline-item>
+        </el-timeline>
+      </div>
 
       <el-divider content-position="left">改动记录</el-divider>
       <div v-loading="detailLoading" style="min-height: 60px; max-height: 260px; overflow: auto">

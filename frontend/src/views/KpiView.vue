@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, MagicStick } from '@element-plus/icons-vue'
-import { getKpiCommentary, getKpiRanking } from '@/api'
+import { getKpiCommentary, getKpiRanking, refreshKpiDifficulty } from '@/api'
 import type { KpiCommentaryOut, KpiMember, KpiOut } from '@/api/types'
 
 const statusLabel: Record<string, string> = {
@@ -41,6 +41,13 @@ const data = ref<KpiOut | null>(null)
 const loading = ref(false)
 const commentary = ref<KpiCommentaryOut | null>(null)
 const aiLoading = ref(false)
+const diffLoading = ref(false)
+const difficultySourceLabel: Record<string, string> = {
+  ai: 'AI 按进展',
+  manual: '人工校准',
+  rule: '规则兜底',
+  default: '未核算',
+}
 
 const drawerVisible = ref(false)
 const active = ref<KpiMember | null>(null)
@@ -64,6 +71,17 @@ async function load() {
     data.value = await getKpiRanking(params.value)
   } finally {
     loading.value = false
+  }
+}
+
+async function refreshDifficulty() {
+  diffLoading.value = true
+  try {
+    const r = await refreshKpiDifficulty(true)
+    ElMessage.success(`难度已重算 ${r.scored} 项${r.failed ? `，${r.failed} 项规则兜底` : ''}`)
+    await load()
+  } finally {
+    diffLoading.value = false
   }
 }
 
@@ -136,6 +154,7 @@ onMounted(load)
 
         <div style="flex: 1" />
         <el-button :icon="Refresh" :loading="loading" @click="load">重新计算</el-button>
+        <el-button :loading="diffLoading" @click="refreshDifficulty">重算全部难度</el-button>
         <el-button type="primary" :icon="MagicStick" :loading="aiLoading" @click="generateCommentary">
           生成 AI 评语
         </el-button>
@@ -145,6 +164,11 @@ onMounted(load)
         {{ data.period.days }} 天）｜成员 {{ data.summary.member_count }} 人｜本期更新
         {{ data.summary.total_updates }} 次｜无更新任务 {{ data.summary.stale_tasks }} 项｜平均 KPI
         {{ data.summary.avg_kpi }}
+        <br />
+        难度核算：本次按实际进展补齐 {{ data.summary.difficulty_scored }} 项
+        <template v-if="data.summary.difficulty_pending">，仍有 {{ data.summary.difficulty_pending }} 项待核算</template>
+        <template v-if="data.summary.difficulty_failed">，{{ data.summary.difficulty_failed }} 项已用规则兜底</template>
+        ｜系统管理员不参与评分
       </div>
     </el-card>
 
@@ -233,6 +257,12 @@ onMounted(load)
           </el-table-column>
           <el-table-column label="难度" width="70">
             <template #default="{ row }">{{ row.difficulty_avg }}</template>
+          </el-table-column>
+          <el-table-column label="难度来源" width="100">
+            <template #default="{ row }">
+              {{ difficultySourceLabel[row.difficulty_source] ?? row.difficulty_source }}
+              <span v-if="row.difficulty_score_count" class="muted">×{{ row.difficulty_score_count }}</span>
+            </template>
           </el-table-column>
           <el-table-column label="系数" width="70">
             <template #default="{ row }">{{ row.weight }}</template>
