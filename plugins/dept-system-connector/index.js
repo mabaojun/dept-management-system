@@ -11,7 +11,9 @@
 
 export const inject = ['tools', 'credentials', 'webServer', 'llm']
 
-const RECORD_KEY = 'dept-system:login'
+// 凭据记录 key 必须是 "<scope>/<id>"（两段均为小写连字符标识）；
+// 旧的 'dept-system:login' 会被 dsh-credentials 拒绝，导致整个凭据库无法加载、启动失败。
+const RECORD_KEY = 'dept-system/login'
 const DEFAULT_BASE_URL = 'http://43.142.109.125:8080'
 
 function resolveBaseUrl(config) {
