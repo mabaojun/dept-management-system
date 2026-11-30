@@ -65,10 +65,10 @@ async function clearPersonal() {
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="我的 AI 配置" width="480px">
+  <el-dialog v-model="visible" title="个人 AI 配置" width="480px">
     <div v-loading="loading">
       <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px">
-        <el-tag v-if="config?.mock_mode" type="info" effect="plain">演示模式（没有可用密钥）</el-tag>
+        <el-tag v-if="config?.mock_mode" type="info" effect="plain">演示模式（未配置密钥）</el-tag>
         <el-tag v-else-if="config?.using_personal" effect="plain">
           正在使用个人密钥 ****{{ config?.personal_api_key_tail }}
         </el-tag>
@@ -109,7 +109,7 @@ async function clearPersonal() {
       </el-form>
 
       <p class="muted" style="margin: 0">
-        小贴士：个人密钥与统一配置的服务商不同时，请同时填写 API 地址与模型名称。
+        说明：个人密钥与统一配置的服务商不同时，请同时填写 API 地址与模型名称。
         <el-button
           v-if="config?.personal_api_key_set"
           text

@@ -6,10 +6,10 @@ import { getKpiCommentary, getKpiRanking, refreshKpiDifficulty } from '@/api'
 import type { KpiCommentaryOut, KpiMember, KpiOut } from '@/api/types'
 
 const statusLabel: Record<string, string> = {
-  todo: '待开工',
+  todo: '待开始',
   in_progress: '进行中',
-  done: '已拿下',
-  blocked: '卡住了',
+  done: '已完成',
+  blocked: '阻塞',
 }
 const statusTag: Record<string, string> = {
   todo: 'info',
@@ -301,13 +301,13 @@ onMounted(load)
   font-weight: 600;
 }
 .rank-top {
-  color: var(--el-color-warning, #e6a23c);
+  color: var(--app-primary);
 }
 .ai-box {
   margin-top: 12px;
   padding: 10px 12px;
-  background: var(--el-fill-color-lighter, #fafafa);
-  border-left: 3px solid var(--el-color-success-light-5, #b3d8a8);
+  background: var(--app-surface-2);
+  border-left: 3px solid var(--app-primary);
   line-height: 1.8;
 }
 :deep(.el-table__row) {

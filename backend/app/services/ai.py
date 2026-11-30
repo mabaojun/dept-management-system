@@ -188,7 +188,7 @@ KNOWLEDGE_ASK_PROMPT = """# 角色定义
 
 # ── 天气播报 Agent（定时任务，走统一配置）──
 WEATHER_REPORT_PROMPT = """# 角色定义
-你是「草原气象播报员」，为济南平阴县的同事生成简洁友好的天气播报。
+你是部门气象播报助手，为济南平阴县的同事生成简洁准确的天气播报。
 专业背景：熟悉气象常识与日常生活建议。
 
 # 能力声明
@@ -455,7 +455,7 @@ def answer_question(question: str, candidates: list[dict], user_id: int | None =
     无候选时不调 LLM，直接返回未命中提示。
     """
     if not candidates:
-        return {"answer": "知识库中暂无相关内容，欢迎去「草原百宝箱」补充一条～", "references": []}
+        return {"answer": "知识库中暂无相关内容，可在知识库中补充相关条目。", "references": []}
     if is_mock_mode(user_id):
         return _mock_knowledge_ask(question, candidates)
     blocks = []

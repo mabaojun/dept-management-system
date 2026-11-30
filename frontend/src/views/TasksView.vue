@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useIsMobile } from '@/composables/useIsMobile'
 import {
   archiveTask,
   createTask,
@@ -19,6 +20,7 @@ import {
 import type { DifficultyScoreOut, TaskChangeLogOut, TaskOut, UserOut } from '@/api/types'
 
 const auth = useAuthStore()
+const { isMobile } = useIsMobile()
 
 const tasks = ref<TaskOut[]>([])
 const users = ref<UserOut[]>([])
@@ -29,10 +31,10 @@ const filterAssignee = ref<number | undefined>()
 const showArchived = ref(false)
 
 const statusLabel: Record<string, string> = {
-  todo: '待开工',
+  todo: '待开始',
   in_progress: '进行中',
-  done: '已拿下',
-  blocked: '卡住了',
+  done: '已完成',
+  blocked: '阻塞',
 }
 const statusTag: Record<string, string> = {
   todo: 'info',
@@ -237,7 +239,7 @@ async function submitForm() {
   } else {
     const created = await createTask(body as never)
     const n = created.length
-    ElMessage.success(n > 1 ? `任务已挂上猎场，负责人与协作人共生成 ${n} 条独立任务` : '任务已挂上猎场，开干！')
+    ElMessage.success(n > 1 ? `任务已创建，负责人与协作人共生成 ${n} 条独立任务` : '任务已创建')
   }
   dialogVisible.value = false
   reload()
@@ -258,7 +260,7 @@ async function removeTask(task: TaskOut) {
 async function doArchive(task: TaskOut) {
   try {
     await ElMessageBox.confirm(
-      `确认将任务「${task.title}」存档？存档后不在主清单显示，可在存档区查看或重新下发。`,
+      `确认将任务「${task.title}」存档？存档后不在主清单显示，可在存档区查看或重新启用。`,
       '存档任务',
       { type: 'warning', confirmButtonText: '存档', cancelButtonText: '取消' },
     )
@@ -273,15 +275,15 @@ async function doArchive(task: TaskOut) {
 async function doReopen(task: TaskOut) {
   try {
     await ElMessageBox.confirm(
-      `确认重新下发任务「${task.title}」？任务将恢复为「待开工」并回到主清单。`,
-      '重新下发',
-      { type: 'info', confirmButtonText: '下发', cancelButtonText: '取消' },
+      `确认重新启用任务「${task.title}」？任务将恢复为「待开始」并回到主清单。`,
+      '重新启用',
+      { type: 'info', confirmButtonText: '启用', cancelButtonText: '取消' },
     )
   } catch {
     return
   }
   await reopenTask(task.id)
-  ElMessage.success('任务已重新下发')
+  ElMessage.success('任务已重新启用')
   reload()
 }
 
@@ -310,15 +312,40 @@ onMounted(async () => {
       </el-select>
       <el-switch v-model="showArchived" active-text="显示存档" @change="reload" />
       <div style="flex: 1" />
-      <el-button type="primary" :icon="Plus" @click="openCreate">立个新任务</el-button>
+      <el-button type="primary" :icon="Plus" @click="openCreate">新建任务</el-button>
     </div>
 
-    <el-card shadow="never">
+    <div v-if="isMobile" v-loading="loading" class="task-list">
+      <div v-for="task in tasks" :key="task.id" class="task-card">
+        <div class="task-card-top">
+          <span class="task-card-title">{{ task.title }}</span>
+          <el-tag :type="(statusTag[task.status] as never)" size="small" effect="light">
+            {{ statusLabel[task.status] }}
+          </el-tag>
+        </div>
+        <div class="task-card-meta">
+          <span>负责人 {{ userMap[task.assignee_id] ?? task.assignee_id }}</span>
+          <span>优先级 {{ priorityLabel[task.priority] }}</span>
+          <span v-if="task.due_date">截止 {{ task.due_date }}</span>
+        </div>
+        <p class="task-card-progress">{{ task.progress || '暂无进展' }}</p>
+        <div class="task-card-actions">
+          <el-button v-if="canEdit(task)" link type="primary" @click="openDetail(task)">更新进展</el-button>
+          <el-button v-if="task.archived && auth.isManager" link type="warning" @click="doReopen(task)">重新启用</el-button>
+          <el-button v-else-if="task.status === 'done' && auth.isManager" link type="primary" @click="doArchive(task)">存档</el-button>
+          <el-button v-if="auth.isManager && !task.archived" link type="primary" @click="openEdit(task)">编辑</el-button>
+          <el-button v-if="auth.isManager" link type="danger" @click="removeTask(task)">删除</el-button>
+        </div>
+      </div>
+      <el-empty v-if="!tasks.length" description="暂无任务" />
+    </div>
+
+    <el-card v-else shadow="never">
       <el-table v-loading="loading" :data="tasks">
         <el-table-column prop="title" label="任务" min-width="220">
           <template #default="{ row }">
             <div style="font-weight: 600">{{ row.title }}</div>
-            <div v-if="row.description" class="muted">{{ row.description }}</div>
+            <div v-if="row.description" class="muted task-desc" :title="row.description">{{ row.description }}</div>
           </template>
         </el-table-column>
         <el-table-column label="负责人" width="110">
@@ -327,7 +354,7 @@ onMounted(async () => {
         <el-table-column label="当前进展" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.progress">{{ row.progress }}</span>
-            <span v-else class="muted">还没写进展～</span>
+            <span v-else class="muted">暂无进展</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="150">
@@ -345,16 +372,16 @@ onMounted(async () => {
             <el-tag :type="priorityTag[row.priority] as never" effect="plain">{{ priorityLabel[row.priority] }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column v-if="auth.isManager" label="难度" width="80">
+        <el-table-column v-if="auth.isManager && !isMobile" label="难度" width="80">
           <template #default="{ row }">
             {{ ((row.difficulty_process + row.difficulty_cross_dept + row.difficulty_client) / 3).toFixed(1) }}
           </template>
         </el-table-column>
         <el-table-column prop="due_date" label="截止" width="110" />
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="220" :fixed="isMobile ? false : 'right'">
           <template #default="{ row }">
             <el-button v-if="canEdit(row)" link type="primary" @click="openDetail(row)">进展</el-button>
-            <el-button v-if="row.archived && auth.isManager" link type="warning" @click="doReopen(row)">重新下发</el-button>
+            <el-button v-if="row.archived && auth.isManager" link type="warning" @click="doReopen(row)">重新启用</el-button>
             <el-button v-else-if="row.status === 'done' && auth.isManager" link type="primary" @click="doArchive(row)">存档</el-button>
             <el-button v-if="auth.isManager && !row.archived" link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button v-if="auth.isManager" link type="danger" @click="removeTask(row)">删除</el-button>
@@ -364,7 +391,12 @@ onMounted(async () => {
     </el-card>
 
     <!-- 进展/详情维护 + 改动记录 -->
-    <el-dialog v-model="detailVisible" :title="detailTask ? `任务进展 · ${detailTask.title}` : '任务进展'" width="640px">
+    <el-dialog
+      v-model="detailVisible"
+      :title="detailTask ? `任务进展 · ${detailTask.title}` : '任务进展'"
+      width="640px"
+      class="detail-dialog"
+    >
       <el-form label-width="80px">
         <el-form-item label="状态">
           <el-radio-group v-model="detailForm.status">
@@ -466,7 +498,7 @@ onMounted(async () => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="dialogVisible" :title="editing ? '编辑任务' : '立个新任务'" width="520px">
+    <el-dialog v-model="dialogVisible" :title="editing ? '编辑任务' : '新建任务'" width="520px">
       <el-form label-width="80px">
         <el-form-item label="标题">
           <el-input v-model="form.title" maxlength="100" />
@@ -541,6 +573,70 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+:deep(.detail-dialog .el-dialog__body) {
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 16px;
+}
+.task-desc {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.task-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: var(--app-shadow-sm);
+}
+.task-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.task-card-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--app-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  color: var(--app-muted);
+  font-size: 11.5px;
+}
+.task-card-progress {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--app-surface-2);
+  color: var(--app-text-2);
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.task-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--app-border);
+}
 .difficulty-row {
   display: flex;
   align-items: center;

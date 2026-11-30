@@ -1,64 +1,310 @@
 /* ═══════════════════════════════════════════════
-   青青草原 · 暖绿奶油主题
-   奶油白底 + 草绿主色 + 深林绿侧栏 + 暖橙点缀
+   部门协同效能管理平台 · 专业科技主题
+   深蓝控制台 + 冷灰画布 + 蓝青信号色
    ═══════════════════════════════════════════════ */
 :root {
-  /* 草原色板 */
-  --grass-cream: #f7f5ef;        /* 页面底色：奶油白 */
-  --grass-card: #fffdf8;         /* 卡片底：暖白 */
-  --grass-forest: #33523f;       /* 深林绿（侧栏） */
-  --grass-forest-deep: #2a4434;  /* 深林绿加深 */
-  --grass-primary: #6b9e4f;      /* 草绿主色 */
-  --grass-soft: #eaf2e0;         /* 草绿浅底 */
-  --grass-sun: #e8a866;          /* 暖橙点缀 */
-  --grass-clay: #e07a68;         /* 珊瑚红（危险） */
-  --grass-ink: #33413a;          /* 正文墨绿灰 */
+  /* 应用色板 */
+  --app-bg: #f3f5f9;
+  --app-bg-deep: #eef1f7;
+  --app-surface: #ffffff;
+  --app-surface-2: #f8fafc;
+  --app-sidebar: #0b1220;
+  --app-sidebar-2: #101a2d;
+  --app-border: #e4e9f2;
+  --app-border-strong: #cbd5e1;
+  --app-text: #0f172a;
+  --app-text-2: #475569;
+  --app-muted: #64748b;
+  --app-primary: #2563eb;
+  --app-primary-strong: #1d4ed8;
+  --app-cyan: #0891b2;
+  --app-success: #0f9d76;
+  --app-warning: #d97706;
+  --app-danger: #dc2626;
+  --app-radius: 10px;
+  --app-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --app-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
 
-  /* Element Plus 主色系覆写（草绿阶） */
-  --el-color-primary: #6b9e4f;
-  --el-color-primary-light-3: #8db571;
-  --el-color-primary-light-5: #acc995;
-  --el-color-primary-light-7: #ccdcba;
-  --el-color-primary-light-8: #dbe6cc;
-  --el-color-primary-light-9: #ecf3e2;
-  --el-color-primary-dark-2: #557e3f;
-  /* 状态色柔化 */
-  --el-color-success: #7cb86a;
-  --el-color-warning: #e0a355;
-  --el-color-danger: #e07a68;
-  --el-color-error: #e07a68;
+  /* Element Plus 主色阶 */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5b8def;
+  --el-color-primary-light-5: #8bb1f4;
+  --el-color-primary-light-7: #bcd0f8;
+  --el-color-primary-light-8: #d5e2fb;
+  --el-color-primary-light-9: #eff5ff;
+  --el-color-primary-dark-2: #1d4ed8;
+
+  /* 状态色阶 */
+  --el-color-success: #0f9d76;
+  --el-color-success-light-3: #4fb99a;
+  --el-color-success-light-5: #87d1bb;
+  --el-color-success-light-7: #bfe8dc;
+  --el-color-success-light-8: #d7f1e9;
+  --el-color-success-light-9: #ecfaf5;
+  --el-color-success-dark-2: #0b7d5d;
+
+  --el-color-warning: #d97706;
+  --el-color-warning-light-3: #e39a3c;
+  --el-color-warning-light-5: #ecba78;
+  --el-color-warning-light-7: #f4d9b3;
+  --el-color-warning-light-8: #f8e6cc;
+  --el-color-warning-light-9: #fdf5e9;
+  --el-color-warning-dark-2: #b45309;
+
+  --el-color-danger: #dc2626;
+  --el-color-danger-light-3: #e65b5b;
+  --el-color-danger-light-5: #ee9090;
+  --el-color-danger-light-7: #f5c2c2;
+  --el-color-danger-light-8: #f9d9d9;
+  --el-color-danger-light-9: #fdf0f0;
+  --el-color-danger-dark-2: #b91c1c;
+  --el-color-error: #dc2626;
+  --el-color-error-light-3: #e65b5b;
+  --el-color-error-light-5: #ee9090;
+  --el-color-error-light-7: #f5c2c2;
+  --el-color-error-light-8: #f9d9d9;
+  --el-color-error-light-9: #fdf0f0;
+  --el-color-error-dark-2: #b91c1c;
+
+  /* 文本、边框与圆角 */
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #334155;
+  --el-text-color-secondary: #64748b;
+  --el-text-color-placeholder: #94a3b8;
+  --el-border-color: #e2e8f0;
+  --el-border-color-light: #e8edf5;
+  --el-border-color-lighter: #eef2f7;
+  --el-fill-color: #f1f5f9;
+  --el-fill-color-light: #f8fafc;
+  --el-fill-color-lighter: #fafbfd;
+  --el-fill-color-blank: #ffffff;
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f3f5f9;
   --el-border-radius-base: 8px;
-  --el-text-color-primary: var(--grass-ink);
+  --el-border-radius-small: 6px;
+  --el-box-shadow-light: 0 10px 30px rgba(15, 23, 42, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
-  background: var(--grass-cream);
-  color: var(--grass-ink);
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', Arial, sans-serif;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* ── 卡片：暖白圆角 + 草影 ── */
-.el-card {
-  border-radius: 14px;
-  border: 1px solid rgba(51, 82, 63, 0.07);
-  box-shadow: 0 2px 10px rgba(51, 82, 63, 0.05) !important;
+::selection {
+  background: rgba(37, 99, 235, 0.16);
 }
+
+/* ── 滚动条 ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ── 卡片：白底细边 + 轻投影 ── */
+.el-card {
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-sm) !important;
+  overflow: hidden;
+}
+.el-card__header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.el-card__body {
+  padding: 18px;
+}
+
+/* ── 弹窗 / 抽屉 ── */
 .el-dialog,
 .el-drawer,
-.el-message-box {
-  border-radius: 14px;
+.el-message-box,
+.el-message {
+  border-radius: 12px;
 }
-.el-table {
-  --el-table-header-bg-color: var(--grass-soft);
-  --el-table-header-text-color: #4a5d50;
-  border-radius: 10px;
+.el-dialog__header {
+  padding: 20px 24px 12px;
 }
-.el-tag {
-  border-radius: 999px;
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.el-dialog__body {
+  padding: 8px 24px 20px;
+}
+.el-dialog__footer {
+  padding: 0 24px 20px;
+}
+.el-drawer__header {
+  padding: 20px 24px 14px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.el-drawer__body {
+  padding: 18px 24px 24px;
 }
 
+/* ── 表格 ── */
+.el-table {
+  --el-table-border-color: #eef2f7;
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #64748b;
+  --el-table-row-hover-bg-color: #f8fafc;
+  --el-table-text-color: #334155;
+  font-size: 13px;
+}
+.el-table th.el-table__cell {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 10px 0;
+}
+.el-table td.el-table__cell {
+  padding: 11px 0;
+}
+.el-table .cell {
+  line-height: 1.55;
+}
+.el-table__empty-block {
+  min-height: 180px;
+}
+.el-table__empty-text {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+/* ── 标签：收敛为小圆角，不使用胶囊 ── */
+.el-tag {
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+/* ── 按钮 / 输入 ── */
+.el-button {
+  border-radius: 8px;
+  font-weight: 500;
+}
+.el-button--primary {
+  --el-button-bg-color: var(--app-primary);
+  --el-button-border-color: var(--app-primary);
+  --el-button-hover-bg-color: var(--app-primary-strong);
+  --el-button-hover-border-color: var(--app-primary-strong);
+  --el-button-active-bg-color: #1e40af;
+  --el-button-active-border-color: #1e40af;
+}
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: 8px;
+}
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--app-primary) inset;
+}
+.el-form-item__label {
+  color: var(--app-text-2);
+  font-weight: 500;
+}
+
+/* ── 标签页 ── */
+.el-tabs__item {
+  color: #64748b;
+  font-size: 14px;
+}
+.el-tabs__item.is-active {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.el-tabs__active-bar {
+  background: var(--app-primary);
+  height: 2px;
+  border-radius: 2px;
+}
+.el-tabs__nav-wrap::after {
+  background: var(--app-border);
+  height: 1px;
+}
+
+/* ── 其他细节 ── */
+.el-alert {
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.el-empty {
+  padding: 22px 0;
+}
+.el-empty__image {
+  display: none;
+}
+.el-empty__description {
+  margin-top: 0;
+}
+.el-empty__description p {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+.el-divider {
+  border-color: var(--app-border);
+}
+.el-divider__text {
+  color: var(--app-muted);
+  font-size: 12px;
+  background: var(--app-surface);
+}
+.el-statistic__head {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+.el-statistic__number {
+  color: var(--app-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+  font-weight: 400;
+}
+.el-switch.is-checked .el-switch__core {
+  background: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+/* ── 通用布局工具 ── */
 .page-card {
   margin-bottom: 16px;
 }
@@ -66,7 +312,7 @@ body {
 .page-title {
   font-size: 18px;
   font-weight: 600;
-  color: var(--grass-ink);
+  color: var(--app-text);
   margin: 0 0 16px;
 }
 
@@ -79,62 +325,50 @@ body {
 }
 
 .muted {
-  color: #8a9a8e;
-  font-size: 13px;
+  color: var(--app-muted);
+  font-size: 12.5px;
 }
 
-/* ── 公告栏 / 天气卡片（首页专属）── */
-.bulletin-card {
-  background: linear-gradient(135deg, #fffdf8 0%, #f0f6e6 100%);
-}
-.weather-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--grass-soft);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 13px;
-  color: #4a5d50;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── 手机/窄屏适配 ── */
-/* 抽屉侧边栏内容贴边 */
-.el-drawer__body {
-  padding: 0;
-}
 @media (max-width: 768px) {
-  /* 对话框占满屏宽，避免固定宽度溢出 */
   .el-dialog {
     width: 94vw !important;
     max-width: 94vw;
     margin-top: 6vh !important;
   }
+  .el-dialog__header {
+    padding: 16px 18px 10px;
+  }
+  .el-dialog__body {
+    padding: 6px 18px 16px;
+  }
+  .el-dialog__footer {
+    padding: 0 18px 16px;
+  }
   .el-message-box {
     width: 90vw !important;
     max-width: 90vw;
   }
-  /* 表单标签改为顶部排列，避免挤压输入框 */
   .el-dialog .el-form-item__label {
     width: auto !important;
   }
-  /* 卡片和栅格间距收紧 */
   .el-card__body {
-    padding: 12px;
+    padding: 14px;
   }
   .page-card {
     margin-bottom: 12px;
   }
-  /* 工具栏按钮换行更紧凑 */
   .toolbar {
     gap: 8px;
     margin-bottom: 12px;
   }
-  /* 表格紧凑：允许横向滚动查看全部列 */
   .el-table {
-    font-size: 13px;
+    font-size: 12.5px;
   }
-  /* 统计数字缩小 */
   .el-statistic__number {
     font-size: 20px !important;
   }

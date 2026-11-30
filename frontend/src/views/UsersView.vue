@@ -25,7 +25,7 @@ const roleLabel: Record<string, string> = {
   manager: '部门管理者',
   staff: '部门成员',
 }
-const roleTag: Record<string, string> = { admin: 'danger', manager: 'warning', staff: 'info' }
+const roleTag: Record<string, string> = { admin: 'primary', manager: 'warning', staff: 'info' }
 
 async function reload() {
   loading.value = true
@@ -41,7 +41,7 @@ async function submitForm() {
     return ElMessage.warning('请完整填写用户名、密码、姓名')
   }
   await createUser({ ...form.value, username: form.value.username.trim() })
-  ElMessage.success('新伙伴已入册～')
+  ElMessage.success('成员已创建')
   dialogVisible.value = false
   form.value = { username: '', password: '', name: '', role: 'staff' }
   reload()
@@ -91,22 +91,23 @@ onMounted(reload)
 <template>
   <div>
     <div class="toolbar">
+      <span class="muted">共 {{ users.length }} 名成员</span>
       <div style="flex: 1" />
-      <el-button type="primary" :icon="Plus" @click="dialogVisible = true">招个新牛马</el-button>
+      <el-button type="primary" :icon="Plus" @click="dialogVisible = true">新增成员</el-button>
     </div>
 
     <el-card shadow="never">
       <el-table v-loading="loading" :data="users">
-        <el-table-column prop="username" label="用户名" width="160" />
-        <el-table-column prop="name" label="姓名" width="160" />
-        <el-table-column label="角色" width="140">
+        <el-table-column prop="username" label="用户名" min-width="180" />
+        <el-table-column prop="name" label="姓名" min-width="180" />
+        <el-table-column label="角色" min-width="180">
           <template #default="{ row }">
             <el-tag :type="roleTag[row.role]" effect="plain">
               {{ roleLabel[row.role] ?? row.role }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" min-width="220">
           <template #default="{ row }">
             <el-button
               v-if="auth.user?.role === 'admin'"
@@ -131,7 +132,7 @@ onMounted(reload)
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="给草原添个新伙伴" width="460px">
+    <el-dialog v-model="dialogVisible" title="新增成员" width="460px">
       <el-form label-width="70px">
         <el-form-item label="用户名">
           <el-input v-model="form.username" maxlength="30" />

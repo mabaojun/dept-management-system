@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { MagicStick, Plus } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useIsMobile } from '@/composables/useIsMobile'
 import {
   createWorklog,
   generateReport,
@@ -14,6 +15,7 @@ import {
 import type { PeriodReportOut, UserOut, WorkLogOut } from '@/api/types'
 
 const auth = useAuthStore()
+const { isMobile } = useIsMobile()
 
 function currentMonth() {
   const d = new Date()
@@ -36,10 +38,10 @@ const form = ref({ log_date: new Date().toISOString().slice(0, 10), content: '' 
 const userMap = computed(() => Object.fromEntries(users.value.map((u) => [u.id, u.name])))
 
 const statusLabel: Record<string, string> = {
-  todo: '待开工',
+  todo: '待开始',
   in_progress: '进行中',
-  done: '已拿下',
-  blocked: '卡住了',
+  done: '已完成',
+  blocked: '阻塞',
 }
 
 async function reload() {
@@ -57,7 +59,7 @@ async function reload() {
 async function submitForm() {
   if (!form.value.content.trim()) return ElMessage.warning('请填写日志内容')
   await createWorklog({ log_date: form.value.log_date, content: form.value.content.trim() })
-  ElMessage.success('打卡成功，今天也辛苦啦～')
+  ElMessage.success('工作日志已提交')
   dialogVisible.value = false
   reload()
 }
@@ -78,7 +80,7 @@ const reports = ref<PeriodReportOut[]>([])
 const reportsLoading = ref(false)
 const generating = ref('')
 
-const kindLabel: Record<string, string> = { weekly: '周五周报', midweek: '周二简报' }
+const kindLabel: Record<string, string> = { weekly: '周报', midweek: '期中简报' }
 const kindTag: Record<string, string> = { weekly: 'success', midweek: 'warning' }
 
 async function loadReports() {
@@ -115,7 +117,7 @@ onMounted(async () => {
 <template>
   <div>
     <el-tabs v-model="activeTab" @tab-change="switchTab">
-      <el-tab-pane label="打卡日记" name="logs">
+      <el-tab-pane label="日志记录" name="logs">
         <div class="toolbar">
           <el-date-picker v-model="month" type="month" value-format="YYYY-MM" placeholder="选择月份" :clearable="false" @change="reload" />
           <el-select
@@ -129,7 +131,7 @@ onMounted(async () => {
             <el-option v-for="u in users" :key="u.id" :label="u.name" :value="u.id" />
           </el-select>
           <div style="flex: 1" />
-          <el-button type="primary" :icon="Plus" @click="dialogVisible = true">记一笔</el-button>
+          <el-button type="primary" :icon="Plus" @click="dialogVisible = true">提交日志</el-button>
         </div>
 
         <el-card shadow="never">
@@ -171,7 +173,7 @@ onMounted(async () => {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="110" fixed="right">
+            <el-table-column label="操作" width="110" :fixed="isMobile ? false : 'right'">
               <template #default="{ row }">
                 <el-button
                   link
@@ -257,7 +259,7 @@ onMounted(async () => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" title="记一笔打卡日记" width="560px">
+    <el-dialog v-model="dialogVisible" title="提交工作日志" width="560px">
       <el-form label-width="60px">
         <el-form-item label="日期">
           <el-date-picker v-model="form.log_date" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
@@ -302,10 +304,10 @@ onMounted(async () => {
   font-weight: 600;
 }
 .block-title.success {
-  color: #7cb86a;
+  color: var(--app-success);
 }
 .block-title.danger {
-  color: #e07a68;
+  color: var(--app-danger);
 }
 .block-list {
   margin: 0;

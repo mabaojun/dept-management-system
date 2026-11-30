@@ -47,22 +47,22 @@ ssh -q -o BatchMode=yes -o ConnectTimeout=8 root@43.142.109.125 'hostname'
 
 | 卷 | 大小 | 说明 |
 |---|---|---|
-| `bmms_backend-data` | 332K | **本项目数据库**（`/data/dev.db`） |
+| `bmms_backend-data` | 472K | **本项目数据库**（`/data/dev.db`） |
 | `dept-console_backend-data` | 88K | 旧系统残留，未挂载给当前容器，**先不要删** |
 | `opt_pgdata` | 85M | 其他系统 PostgreSQL |
 
 网络：`bmms_default`、`opt_default`、`bridge`、`host`、`none`。
 
-2026-11-18 升级后：前端容器重建于 `2026-11-18T09:23Z`（本地 17:23），后端容器重建于 `2026-11-18T09:36Z`（本地 17:36），版本 **v0.7.0**；重启策略保持 **`unless-stopped`**。
+2026-11-30 升级后：前端容器重建于 `2026-11-30T03:37:22Z`（本地 11:37），后端容器重建于 `2026-11-30T03:37:15Z`（本地 11:37），版本 **v0.7.1**；重启策略保持 **`unless-stopped`**。
 
 ## 4. 部署目录与版本
 
 | 项 | 值 |
 |---|---|
 | 部署目录 | `/bumenguanli/bmms` |
-| 版本 | **`VERSION=0.7.0`**（2026-11-18 升级完成） |
-| 包存档 | `/bumenguanli/releases`：v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / **v0.7.0** |
-| 数据库备份 | `/bumenguanli/db-backup-*.db`：2026-09-29、2026-09-30、2026-10-13、2026-11-16、**2026-11-18 17:23（340K，v0.7.0 升级前）** |
+| 版本 | **`VERSION=0.7.1`**（2026-11-30 升级完成） |
+| 包存档 | `/bumenguanli/releases`：v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 / **v0.7.1** |
+| 数据库备份 | `/bumenguanli/db-backup-*.db`：2026-09-29、2026-09-30、2026-10-13、2026-11-16、2026-11-18 17:23；**完整备份 `/bumenguanli/backups/20261130-1135/`（464K DB + `.env` 600 + compose + 附件目录）** |
 | `.env` | 仅 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 三项（Key 已配置，值不外显） |
 | 目录杂项 | 含 macOS `._*` AppleDouble 文件（打包时产生，无害但可清理） |
 
@@ -71,17 +71,17 @@ ssh -q -o BatchMode=yes -o ConnectTimeout=8 root@43.142.109.125 'hostname'
 | 表 | 记录数 |
 |---|---|
 | users | 5（1 管理员 + 4 成员） |
-| tasks | 46（done 15 / in_progress 21 / todo 10） |
-| task_change_logs | 107 |
-| task_difficulty_scores | 46（全部 AI 核算，暂无规则兜底） |
+| tasks | 55（done 21 / in_progress 24 / todo 10） |
+| task_change_logs | 166 |
+| task_difficulty_scores | 132（AI 81 / 规则兜底 51） |
 | worklogs | 1（最新 2026-09-28） |
-| period_reports | 17 |
+| period_reports | 20 |
 | performance_reviews | 15 |
-| knowledge_items / files | 5 / 1 |
+| knowledge_items / files | 5 / 1（附件目录升级前为空，物理文件缺失，属历史遗留） |
 | system_configs | 3（LLM 三项） |
-| weather_reports | 30 |
+| weather_reports | 34 |
 
-最新任务更新于 `2026-11-18`（v0.7.0 难度初评与毕泗欣任务转移后），说明系统在用，升级要选低峰并先备份。
+最新任务更新于 `2026-11-30 03:00:01`（每日难度核算任务写入），说明系统在用，升级要选低峰并先备份。
 
 ## 5. 端口与外部暴露面
 
@@ -105,6 +105,7 @@ ssh -q -o BatchMode=yes -o ConnectTimeout=8 root@43.142.109.125 'hostname'
 
 | 优先级 | 事项 | 建议 |
 |---|---|---|
+| 已完成 | v0.7.1 已部署 | 2026-11-30 升级完成；品牌更名、系统头像、专业科技风 UI、移动端卡片流；数据与 API 配置完整保留 |
 | 已完成 | v0.7.0 已部署 | 2026-11-18 升级完成；46 项任务全部 AI 难度核算；毕泗欣账号已清理、任务转邱金宝 |
 | 已完成 | 开机自启 | `restart: unless-stopped` 已生效（backend/frontend 均核实） |
 | 中 | 9000 绑定 0.0.0.0 | 建议 compose 改为 `127.0.0.1:9000:9000` 或仅内网，减少暴露面（需确认） |
@@ -154,6 +155,7 @@ ssh -q root@43.142.109.125 'docker run --rm -v bmms_backend-data:/data:ro -v /bu
 
 ## 9. 待办
 
+- [x] v0.7.1 升级（完整备份 → 上传 → 解压 → 恢复 `.env` → 重建 → 验证，2026-11-30 完成）
 - [x] v0.7.0 升级（备份 → 上传 → 解压 → 重建 → 验证，2026-11-18 完成）
 - [x] 清理毕泗欣账号，任务转移至邱金宝（2026-11-18）
 - [x] 46 项任务首轮 AI 难度核算（2026-11-18，0 失败）
@@ -169,6 +171,9 @@ ssh -q root@43.142.109.125 'docker run --rm -v bmms_backend-data:/data:ro -v /bu
 
 | 时间 | 事项 |
 |---|---|
+| 2026-11-30 11:38 | v0.7.1 部署完成：公网 8080 健康、标题为新名称、头像/favicon 200；DB 完整性 ok，users 5 / tasks 55 / logs 166 / reports 20 / knowledge 5 全部保留；.env SHA256 与备份一致（600）；容器均 Up。 |
+| 2026-11-30 11:37 | 升级 v0.7.1 并部署（包 bmms-v0.7.1-20261130.tar.gz）；升级前完整备份 `/bumenguanli/backups/20261130-1135`；恢复线上 `.env`（SHA256 与备份一致，600）；DB 完整性 ok；users 5 / tasks 55 / logs 166 / reports 20 / knowledge 5 全部保留；公网健康、标题、头像、favicon 验证通过 |
+| 2026-11-30 11:35 | 2026-11-30 升级 v0.7.1 前备份完成：/bumenguanli/backups/20261130-1135（dev.db 464K、.env 600、compose、uploads）；DB integrity ok；users 5 / tasks 55 / knowledge 5。升级内容：品牌更名、系统头像、专业科技风 UI、移动端卡片流。 |
 | 2026-11-18 17:42 | 升级 v0.7.0 并部署（包 bmms-v0.7.0-20261118.tar.gz，备份 db-backup-20261118-1723.db）；46 项任务全部 AI 难度初评；清理毕泗欣账号、任务转邱金宝；KPI 排除管理员验证通过 |
 | 2026-11-16 16:12 | 升级 v0.6.0（包 bmms-v0.6.0-20261116.tar.gz）；启用 restart: unless-stopped；备份 db-backup-20261116-1604.db；验证健康/KPI 路由/数据 42 条全部保留 |
 | 2026-11-16 16:04 | 执行数据库备份（server_ops.py backup），生成 db-backup-20261116-1604.db |

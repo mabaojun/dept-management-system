@@ -321,7 +321,7 @@ window.__ModuleLoader__.load({
         style: { padding: '20px 24px', maxWidth: 1120, margin: '0 auto', fontSize: 13, color: 'var(--dsw-alias-label-primary)', boxSizing: 'border-box' },
       },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' } },
-          h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 600 } }, '青青草原牛马管理系统'),
+          h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 600 } }, '协同效能平台'),
           h('span', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } },
             user ? user.name + ' · ' + (ROLE[user.role] || user.role) : '未登录'),
           h('span', { style: { flex: 1 } }),

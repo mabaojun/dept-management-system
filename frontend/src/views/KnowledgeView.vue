@@ -15,8 +15,10 @@ import {
 } from '@/api'
 import type { KnowledgeItemOut } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
+import { useIsMobile } from '@/composables/useIsMobile'
 
 const auth = useAuthStore()
+const { isMobile } = useIsMobile()
 const isAdmin = computed(() => auth.user?.role === 'admin')
 
 // 固定分类（与后端枚举一致）
@@ -118,7 +120,7 @@ function onFileChange(file: UploadFile) {
 }
 
 async function submit() {
-  if (!form.title.trim()) return ElMessage.warning('给宝物起个名字吧（标题必填）')
+  if (!form.title.trim()) return ElMessage.warning('请填写标题')
   if (!form.category) return ElMessage.warning('请选择分类')
   saving.value = true
   try {
@@ -128,7 +130,7 @@ async function submit() {
         category: form.category,
         content: form.content,
       })
-      ElMessage.success('宝物已翻新')
+      ElMessage.success('知识条目已更新')
     } else {
       const fd = new FormData()
       fd.append('title', form.title.trim())
@@ -138,7 +140,7 @@ async function submit() {
         if (f.raw) fd.append('files', f.raw)
       }
       const created = await createKnowledge(fd)
-      ElMessage.success(created.index_kind ? '已入库并建好索引！' : '已入库，索引稍后可重建')
+      ElMessage.success(created.index_kind ? '已入库并建立索引' : '已入库，索引稍后可重建')
     }
     dialogVisible.value = false
     await reload()
@@ -150,7 +152,7 @@ async function submit() {
 // ── 管理员操作 ──
 async function onPin(item: KnowledgeItemOut) {
   await pinKnowledge(item.id, !item.pinned)
-  ElMessage.success(item.pinned ? '已从公告栏取下' : '已钉到首页公告栏')
+  ElMessage.success(item.pinned ? '已取消置顶' : '已设为首页置顶')
   await reload()
   if (detail.value?.id === item.id) detail.value.pinned = !item.pinned
 }
@@ -163,13 +165,13 @@ async function onReindex(item: KnowledgeItemOut) {
 }
 
 async function onDelete(item: KnowledgeItemOut) {
-  await ElMessageBox.confirm(`确定把「${item.title}」从百宝箱清出去吗？附件也会一并删除。`, '删除确认', {
+  await ElMessageBox.confirm(`确定删除知识条目「${item.title}」？附件也会一并删除。`, '删除确认', {
     type: 'warning',
-    confirmButtonText: '清出去',
-    cancelButtonText: '再想想',
+    confirmButtonText: '删除',
+    cancelButtonText: '取消',
   })
   await deleteKnowledge(item.id)
-  ElMessage.success('已清除')
+  ElMessage.success('已删除')
   detailVisible.value = false
   await reload()
 }
@@ -186,7 +188,7 @@ const asking = ref(false)
 
 async function ask() {
   const q = question.value.trim()
-  if (!q) return ElMessage.warning('先输入问题～')
+  if (!q) return ElMessage.warning('请输入问题')
   question.value = ''
   messages.value.push({ role: 'user', text: q })
   asking.value = true
@@ -194,7 +196,7 @@ async function ask() {
     const res = await askKnowledge(q)
     messages.value.push({ role: 'ai', text: res.answer, references: res.references })
   } catch {
-    messages.value.push({ role: 'ai', text: '哎呀，这次没答上来，稍后再试试～' })
+    messages.value.push({ role: 'ai', text: '本次问答未返回结果，请稍后重试。' })
   } finally {
     asking.value = false
   }
@@ -225,16 +227,16 @@ onMounted(reload)
       <el-tab-pane name="list">
         <template #label>
           <span style="display: inline-flex; align-items: center; gap: 4px">
-            <el-icon><Collection /></el-icon> 百宝清单
+            <el-icon><Collection /></el-icon> 知识清单
           </span>
         </template>
 
         <div class="toolbar">
           <el-input
             v-model="query.q"
-            placeholder="搜搜宝物：关键词，如 宽带、新政…"
+            placeholder="搜索标题、摘要或关键词"
             clearable
-            style="width: 240px"
+            class="knowledge-search"
             @keyup.enter="onSearch"
             @clear="onSearch"
           />
@@ -242,16 +244,43 @@ onMounted(reload)
             <el-option v-for="c in CATEGORIES" :key="c" :label="c" :value="c" />
           </el-select>
           <div style="flex: 1" />
-          <el-button type="primary" :icon="Plus" @click="openCreate">收集宝物</el-button>
+          <el-button type="primary" :icon="Plus" @click="openCreate">新增知识</el-button>
         </div>
 
-        <el-card shadow="never" class="page-card">
+        <div v-if="isMobile" v-loading="loading" class="knowledge-list">
+          <div
+            v-for="item in items"
+            :key="item.id"
+            class="knowledge-card"
+            @click="openDetail(item.id)"
+          >
+            <div class="knowledge-card-top">
+              <span class="knowledge-card-title">
+                <el-icon v-if="item.pinned" color="#2563eb" style="vertical-align: -2px"><StarFilled /></el-icon>
+                {{ item.title }}
+              </span>
+              <el-tag size="small" :type="categoryType[item.category] ?? 'info'" effect="plain">{{ item.category }}</el-tag>
+            </div>
+            <p class="knowledge-card-summary">{{ item.summary || '暂无摘要' }}</p>
+            <div class="knowledge-card-meta">
+              <span>{{ item.creator_name }}</span>
+              <span>{{ item.created_at.slice(0, 10) }}</span>
+              <span>{{ item.files.length }} 个附件</span>
+              <el-tag size="small" :type="indexLabel[item.index_kind]?.type ?? 'warning'" effect="plain">
+                {{ indexLabel[item.index_kind]?.text ?? '未索引' }}
+              </el-tag>
+            </div>
+          </div>
+          <el-empty v-if="!items.length" description="暂无知识条目，点击「新增知识」开始沉淀。" />
+        </div>
+
+        <el-card v-else shadow="never" class="page-card">
           <el-table v-loading="loading" :data="items" @row-click="(row: KnowledgeItemOut) => openDetail(row.id)">
-            <el-table-column label="宝物" min-width="240">
-              <template #header>宝物名称</template>
+            <el-table-column label="知识条目" min-width="240">
+              <template #header>标题</template>
               <template #default="{ row }">
                 <span style="cursor: pointer; font-weight: 500">
-                  <el-icon v-if="row.pinned" color="#e8a866" style="vertical-align: -2px"><StarFilled /></el-icon>
+                  <el-icon v-if="row.pinned" color="#2563eb" style="vertical-align: -2px"><StarFilled /></el-icon>
                   {{ row.title }}
                 </span>
               </template>
@@ -278,7 +307,7 @@ onMounted(reload)
             <el-table-column label="收集时间" width="110">
               <template #default="{ row }">{{ row.created_at.slice(0, 10) }}</template>
             </el-table-column>
-            <el-table-column v-if="isAdmin" label="操作" width="200" fixed="right">
+            <el-table-column v-if="isAdmin" label="操作" width="200" :fixed="isMobile ? false : 'right'">
               <template #default="{ row }">
                 <el-button link type="primary" :icon="Edit" @click.stop="openEdit(row)">编辑</el-button>
                 <el-button link :type="row.pinned ? 'warning' : 'primary'" :icon="row.pinned ? StarFilled : Star" @click.stop="onPin(row)">
@@ -296,34 +325,37 @@ onMounted(reload)
               </template>
             </el-table-column>
             <template #empty>
-              <el-empty description="百宝箱还空着，收集第一条宝物吧～" />
+              <el-empty description="暂无知识条目，点击「新增知识」开始沉淀。" />
             </template>
           </el-table>
-          <el-pagination
-            v-model:current-page="query.page"
-            v-model:page-size="query.page_size"
-            :total="total"
-            layout="total, prev, pager, next"
-            style="margin-top: 12px; justify-content: flex-end"
-            @current-change="reload"
-          />
         </el-card>
+
+        <el-pagination
+          v-model:current-page="query.page"
+          v-model:page-size="query.page_size"
+          :total="total"
+          layout="total, prev, pager, next"
+          class="knowledge-pagination"
+          @current-change="reload"
+        />
       </el-tab-pane>
 
       <el-tab-pane name="ask">
         <template #label>
           <span style="display: inline-flex; align-items: center; gap: 4px">
-            <el-icon><ChatDotRound /></el-icon> 问百宝箱
+            <el-icon><ChatDotRound /></el-icon> 知识问答
           </span>
         </template>
 
         <el-card shadow="never" class="page-card ask-card">
           <div class="chat-area">
-            <el-empty
-              v-if="messages.length === 0"
-              description="问我知识库里的事：政策、流程、产品方案…都知道一点"
-              :image-size="90"
-            />
+            <div v-if="messages.length === 0" class="ask-empty">
+              <div class="ask-empty-mark">
+                <el-icon :size="22"><ChatDotRound /></el-icon>
+              </div>
+              <p class="ask-empty-title">知识问答</p>
+              <p class="ask-empty-desc">基于知识库内容提问，回答将附带引用来源。</p>
+            </div>
             <div v-for="(m, i) in messages" :key="i" class="chat-msg" :class="m.role">
               <div class="bubble">
                 <template v-for="(part, j) in parseAnswer(m.text)" :key="j">
@@ -356,11 +388,11 @@ onMounted(reload)
           <div class="ask-bar">
             <el-input
               v-model="question"
-              placeholder="问点什么…（回车发送）"
+              placeholder="输入问题（回车发送）"
               :disabled="asking"
               @keyup.enter="ask"
             />
-            <el-button type="primary" :icon="Position" :loading="asking" @click="ask">问问看</el-button>
+            <el-button type="primary" :icon="Position" :loading="asking" @click="ask">发送</el-button>
           </div>
         </el-card>
       </el-tab-pane>
@@ -374,7 +406,7 @@ onMounted(reload)
           <el-tag size="small" :type="indexLabel[detail.index_kind]?.type ?? 'warning'" effect="plain">
             {{ indexLabel[detail.index_kind]?.text ?? '未索引' }}
           </el-tag>
-          <el-tag v-if="detail.pinned" size="small" type="warning" effect="plain">公告栏置顶</el-tag>
+          <el-tag v-if="detail.pinned" size="small" type="warning" effect="plain">首页置顶</el-tag>
         </div>
 
         <template v-if="detail.summary">
@@ -392,7 +424,7 @@ onMounted(reload)
           :closable="false"
           show-icon
           style="margin-bottom: 12px"
-          :title="`AI 觉得它更像「${detail.suggested_category}」，管理员可考虑调整分类`"
+          :title="`AI 建议分类为「${detail.suggested_category}」，管理员可考虑调整。`"
         />
 
         <h4 style="margin: 8px 0 4px">正文</h4>
@@ -413,7 +445,7 @@ onMounted(reload)
         <div v-if="isAdmin" style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap">
           <el-button :icon="Edit" @click="openEdit(detail)">编辑</el-button>
           <el-button :icon="detail.pinned ? StarFilled : Star" @click="onPin(detail)">
-            {{ detail.pinned ? '取消置顶' : '置顶公告栏' }}
+            {{ detail.pinned ? '取消置顶' : '设为首页置顶' }}
           </el-button>
           <el-button :icon="RefreshRight" @click="onReindex(detail)">重建索引</el-button>
           <el-button type="danger" :icon="Delete" @click="onDelete(detail)">删除</el-button>
@@ -424,7 +456,7 @@ onMounted(reload)
     <!-- 收集 / 编辑 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="editingId ? '翻新宝物' : '收集宝物'"
+      :title="editingId ? '编辑知识' : '新增知识'"
       width="560px"
     >
       <el-form label-width="80px">
@@ -432,7 +464,7 @@ onMounted(reload)
           <el-input v-model="form.title" placeholder="一句话说清这是啥，如：千兆宽带融合新政" maxlength="200" />
         </el-form-item>
         <el-form-item label="分类" required>
-          <el-select v-model="form.category" placeholder="选个分类" style="width: 100%">
+          <el-select v-model="form.category" placeholder="请选择分类" style="width: 100%">
             <el-option v-for="c in CATEGORIES" :key="c" :label="c" :value="c" />
           </el-select>
         </el-form-item>
@@ -441,7 +473,7 @@ onMounted(reload)
             v-model="form.content"
             type="textarea"
             :rows="6"
-            placeholder="把知道的信息写下来：时间、数字、要点……写得越具体，AI 索引越好用"
+            placeholder="记录时间、数字与关键要点，内容越具体，检索与问答效果越好。"
           />
         </el-form-item>
         <el-form-item v-if="!editingId" label="附件">
@@ -455,7 +487,7 @@ onMounted(reload)
             accept=".pdf,.docx,.xlsx,.xls,.pptx,.ppt,.txt,.md,.png,.jpg,.jpeg,.gif,.webp"
             style="width: 100%"
           >
-            <el-icon :size="32" color="#8db571"><Plus /></el-icon>
+            <el-icon :size="32" color="#2563eb"><Plus /></el-icon>
             <div class="el-upload__text">拖文件到这里，或<em>点击选择</em></div>
             <template #tip>
               <div class="el-upload__tip muted">
@@ -480,6 +512,59 @@ onMounted(reload)
 
 <style scoped>
 /* 问答卡片：撑满可用高度，聊天区滚动 */
+.knowledge-search {
+  width: 240px;
+}
+.knowledge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.knowledge-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 14px;
+  box-shadow: var(--app-shadow-sm);
+  cursor: pointer;
+}
+.knowledge-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.knowledge-card-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--app-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.knowledge-card-summary {
+  margin: 8px 0 0;
+  color: var(--app-text-2);
+  font-size: 12px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.knowledge-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  color: var(--app-muted);
+  font-size: 11px;
+}
+.knowledge-pagination {
+  justify-content: flex-end;
+}
 .ask-card :deep(.el-card__body) {
   display: flex;
   flex-direction: column;
@@ -489,6 +574,38 @@ onMounted(reload)
   flex: 1;
   overflow-y: auto;
   padding: 4px 4px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.ask-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+.ask-empty-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--el-color-primary-light-9);
+  color: var(--app-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.ask-empty-title {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ask-empty-desc {
+  margin: 6px 0 0;
+  color: var(--app-muted);
+  font-size: 12.5px;
 }
 .chat-msg {
   display: flex;
@@ -505,13 +622,14 @@ onMounted(reload)
   font-size: 14px;
 }
 .chat-msg.user .bubble {
-  background: var(--grass-primary);
+  background: #2563eb;
   color: #fff;
   border-bottom-right-radius: 4px;
 }
 .chat-msg.ai .bubble {
-  background: var(--grass-soft);
-  color: var(--grass-ink);
+  background: var(--app-surface-2);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
   border-bottom-left-radius: 4px;
 }
 .ref-chip {
@@ -528,15 +646,16 @@ onMounted(reload)
   display: flex;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid rgba(51, 82, 63, 0.08);
+  border-top: 1px solid var(--app-border);
 }
 .file-row {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  background: var(--grass-soft);
-  border-radius: 10px;
+  background: var(--app-surface-2);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
   margin-bottom: 8px;
 }
 .file-name {
@@ -548,5 +667,13 @@ onMounted(reload)
 }
 :deep(.el-table .el-table__row) {
   cursor: pointer;
+}
+@media (max-width: 768px) {
+  .knowledge-search {
+    width: 100%;
+  }
+  .knowledge-pagination {
+    justify-content: center;
+  }
 }
 </style>

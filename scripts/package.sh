@@ -23,7 +23,8 @@ pack() {
   COPYFILE_DISABLE=1 tar --exclude node_modules --exclude .venv --exclude __pycache__ \
       --exclude 'frontend/dist' --exclude .git --exclude '*.pyc' \
       --exclude 'backend/dev.db' --exclude 'backend/uploads' --exclude '*.bak' \
-      --exclude '.dev' --exclude "${NAME}.tar.gz" \
+      --exclude '.dev' --exclude '.screenshots' --exclude '*.tar.gz' \
+      --exclude '.DS_Store' --exclude '._*' \
       -czf "$1" .
 }
 OUT="${OUT_DIR}/${NAME}.tar.gz"

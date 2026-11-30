@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-11-18T17:42:01+0800",
+  "updated_at": "2026-11-30T11:38:38+0800",
   "servers": [
     {
       "id": "dagong-test",
@@ -10,12 +10,12 @@
       "port": 22,
       "auth": "key",
       "identity": "~/.ssh/id_ed25519",
-      "business": "联通部门管理系统（bmms / 青青草原牛马管理系统）",
+      "business": "部门协同效能管理平台（bmms）",
       "deploy_dir": "/bumenguanli/bmms",
       "compose_project": "bmms",
       "status_cmd": "cd /bumenguanli/bmms && echo -n 'VERSION: ' && cat VERSION && docker compose ps",
       "status_doc": "docs/servers/dagong-test.md",
-      "last_checked": "2026-11-18T17:42:01+0800",
+      "last_checked": "2026-11-30T11:38:38+0800",
       "notes": "同机 opt-backend(8000)/opt-db(127.0.0.1:5432)/portainer(9443)；restart=unless-stopped；geo 防火墙导致宿主机 localhost curl 超时；v0.7.0 已启用难度每日 03:00 核算",
       "status_snapshot": "docs/servers/dagong-test.status.md",
       "db_container": "bmms-backend-1",

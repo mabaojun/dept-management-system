@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Lock, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -26,235 +27,399 @@ async function submit() {
 </script>
 
 <template>
-  <div class="login-wrap">
-    <!-- 太阳 -->
-    <div class="sun">
-      <div class="sun-core" />
+  <div class="login-page">
+    <div class="grid-overlay" aria-hidden="true" />
+    <div class="ambient ambient-a" aria-hidden="true" />
+    <div class="ambient ambient-b" aria-hidden="true" />
+
+    <div class="login-shell">
+      <section class="brand-panel">
+        <div class="brand-top">
+          <img class="brand-mark" src="/brand/avatar-128.png" alt="协同效能平台" />
+          <div class="brand-id">
+            <span class="brand-org">中国联通 · 平阴分公司</span>
+            <span class="brand-dept">部门协同效能管理平台</span>
+          </div>
+        </div>
+
+        <div class="brand-copy">
+          <p class="eyebrow">DEPARTMENT COLLABORATION &amp; PERFORMANCE</p>
+          <h1>以过程数据<br />支撑部门管理</h1>
+          <p class="lede">
+            覆盖任务、日志、绩效与知识沉淀，形成可追溯、可复核的部门协同工作台。
+          </p>
+        </div>
+
+        <ul class="capability-list">
+          <li>
+            <span class="cap-no">01</span>
+            <div>
+              <b>任务全生命周期</b>
+              <p>指派、协作、进展与归档统一管理</p>
+            </div>
+          </li>
+          <li>
+            <span class="cap-no">02</span>
+            <div>
+              <b>过程数据留痕</b>
+              <p>字段级变更与难度核算历史可回溯</p>
+            </div>
+          </li>
+          <li>
+            <span class="cap-no">03</span>
+            <div>
+              <b>效能与知识</b>
+              <p>KPI 度量、绩效参考与知识沉淀</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="brand-foot">
+          <span>内部管理系统 · v0.7.1</span>
+          <span>数据仅限部门内部使用</span>
+        </div>
+      </section>
+
+      <section class="form-panel">
+        <div class="form-head">
+          <p class="eyebrow">SECURE ACCESS</p>
+          <h2>登录</h2>
+          <p class="form-sub">使用部门账号进入工作台</p>
+        </div>
+
+        <el-form @submit.prevent="submit">
+          <el-form-item>
+            <el-input
+              v-model="form.username"
+              placeholder="用户名"
+              size="large"
+              :prefix-icon="User"
+              autocomplete="username"
+              aria-label="用户名"
+              autofocus
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-input
+              v-model="form.password"
+              type="password"
+              placeholder="密码"
+              size="large"
+              :prefix-icon="Lock"
+              show-password
+              autocomplete="current-password"
+              aria-label="密码"
+              @keyup.enter="submit"
+            />
+          </el-form-item>
+          <el-button class="login-btn" size="large" :loading="loading" native-type="submit">
+            登 录
+          </el-button>
+        </el-form>
+
+        <div class="form-foot">
+          <span>账号由部门管理员统一分配</span>
+          <span class="form-version">v0.7.1</span>
+        </div>
+      </section>
     </div>
-    <!-- 云朵 -->
-    <div class="cloud cloud-1" />
-    <div class="cloud cloud-2" />
-    <div class="cloud cloud-3" />
 
-    <!-- 青青草原 -->
-    <svg class="hills" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-      <path fill="#8ed16f" d="M0 220 C 240 120 420 260 720 190 C 1000 125 1200 240 1440 170 L 1440 320 L 0 320 Z" />
-      <path fill="#6cbf4b" d="M0 270 C 300 200 600 300 900 240 C 1150 195 1300 280 1440 240 L 1440 320 L 0 320 Z" />
-      <path fill="#57ad3a" d="M0 320 C 400 270 900 330 1440 290 L 1440 320 Z" />
-    </svg>
-
-    <el-card class="login-card" shadow="always">
-      <div class="login-head">
-        <svg class="sheep" viewBox="0 0 120 100" aria-hidden="true">
-          <!-- 羊身 -->
-          <g fill="#ffffff" stroke="#2c3e50" stroke-width="3">
-            <circle cx="34" cy="58" r="20" />
-            <circle cx="52" cy="44" r="22" />
-            <circle cx="74" cy="52" r="20" />
-            <circle cx="58" cy="66" r="21" />
-            <circle cx="44" cy="68" r="18" />
-            <circle cx="68" cy="68" r="18" />
-          </g>
-          <!-- 脸 -->
-          <ellipse cx="88" cy="52" rx="16" ry="13" fill="#3d3d3d" />
-          <!-- 羊角 -->
-          <path d="M84 40 C 80 28 90 24 94 32 C 96 27 104 28 101 36" fill="none" stroke="#e8b96f" stroke-width="5" stroke-linecap="round" />
-          <!-- 眼睛 -->
-          <circle cx="92" cy="49" r="2.6" fill="#fff" />
-          <circle cx="99" cy="49" r="2.6" fill="#fff" />
-          <!-- 腿 -->
-          <rect x="42" y="82" width="6" height="12" rx="3" fill="#3d3d3d" />
-          <rect x="68" y="82" width="6" height="12" rx="3" fill="#3d3d3d" />
-        </svg>
-        <h2>青青草原牛马管理系统</h2>
-        <p class="slogan">任务 · 日志 · AI 绩效分析 —— 好好干活，天天向上</p>
-      </div>
-      <el-form @submit.prevent="submit">
-        <el-form-item>
-          <el-input v-model="form.username" placeholder="用户名" size="large" autofocus />
-        </el-form-item>
-        <el-form-item>
-          <el-input
-            v-model="form.password"
-            type="password"
-            placeholder="密码"
-            size="large"
-            show-password
-            @keyup.enter="submit"
-          />
-        </el-form-item>
-        <el-button class="go-btn" size="large" :loading="loading" native-type="submit">
-          出发打工！
-        </el-button>
-      </el-form>
-    </el-card>
+    <p class="copyright">中国联通平阴分公司 · 部门协同效能管理平台</p>
   </div>
 </template>
 
 <style scoped>
-.login-wrap {
+.login-page {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px 32px;
   overflow: hidden;
-  background: linear-gradient(180deg, #6ec6f5 0%, #9adcfa 55%, #c9f0ff 100%);
+  background: #070c17;
 }
 
-/* 太阳 */
-.sun {
+/* 细网格背景，低对比，不抢内容 */
+.grid-overlay {
   position: absolute;
-  top: 48px;
-  right: 90px;
-  width: 120px;
-  height: 120px;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, transparent 78%);
+  pointer-events: none;
 }
-.sun-core {
-  width: 100%;
-  height: 100%;
+.ambient {
+  position: absolute;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #fff6c9 0%, #ffd94d 45%, #ffc233 100%);
-  box-shadow:
-    0 0 0 18px rgba(255, 226, 120, 0.35),
-    0 0 0 38px rgba(255, 226, 120, 0.18),
-    0 0 60px rgba(255, 200, 60, 0.6);
-  animation: sun-pulse 4s ease-in-out infinite;
+  filter: blur(90px);
+  pointer-events: none;
 }
-@keyframes sun-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+.ambient-a {
+  top: -160px;
+  right: 4%;
+  width: 520px;
+  height: 520px;
+  background: rgba(37, 99, 235, 0.18);
 }
-
-/* 云朵 */
-.cloud {
-  position: absolute;
-  background: #fff;
-  border-radius: 999px;
-  opacity: 0.92;
-}
-.cloud::before,
-.cloud::after {
-  content: '';
-  position: absolute;
-  background: #fff;
-  border-radius: 50%;
-}
-.cloud-1 {
-  top: 90px; left: 8%;
-  width: 130px; height: 44px;
-  animation: drift 26s linear infinite;
-}
-.cloud-1::before { width: 60px; height: 60px; top: -30px; left: 22px; }
-.cloud-1::after { width: 44px; height: 44px; top: -20px; left: 66px; }
-.cloud-2 {
-  top: 200px; left: 24%;
-  width: 90px; height: 32px;
-  opacity: 0.75;
-  animation: drift 34s linear infinite reverse;
-}
-.cloud-2::before { width: 42px; height: 42px; top: -21px; left: 16px; }
-.cloud-2::after { width: 30px; height: 30px; top: -14px; left: 46px; }
-.cloud-3 {
-  top: 60px; left: 55%;
-  width: 160px; height: 50px;
-  opacity: 0.85;
-  animation: drift 40s linear infinite;
-}
-.cloud-3::before { width: 70px; height: 70px; top: -34px; left: 28px; }
-.cloud-3::after { width: 52px; height: 52px; top: -24px; left: 82px; }
-@keyframes drift {
-  from { transform: translateX(-16vw); }
-  to { transform: translateX(110vw); }
+.ambient-b {
+  bottom: -220px;
+  left: 6%;
+  width: 520px;
+  height: 520px;
+  background: rgba(8, 145, 178, 0.12);
 }
 
-/* 草原 */
-.hills {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 34vh;
-}
-
-.login-card {
+.login-shell {
   position: relative;
   z-index: 1;
-  width: min(400px, 92vw);
-  padding: 10px 14px 18px;
-  border-radius: 22px;
-  border: 3px solid #2f6f2f;
-  box-shadow: 0 18px 40px rgba(20, 80, 20, 0.28);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr);
+  align-items: center;
+  gap: 64px;
+  width: 100%;
+  max-width: 1120px;
 }
-.login-head {
-  text-align: center;
+
+/* ── 左侧品牌区 ── */
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #e2e8f0;
+}
+.brand-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 64px;
+}
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.24);
+}
+.brand-id {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.brand-org {
+  color: #94a3b8;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+.brand-dept {
+  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.eyebrow {
+  margin: 0;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.brand-copy h1 {
+  margin: 14px 0 18px;
+  color: #f8fafc;
+  font-size: 40px;
+  line-height: 1.34;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.lede {
+  max-width: 460px;
+  margin: 0;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.capability-list {
+  display: grid;
+  gap: 18px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.capability-list li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.cap-no {
+  padding-top: 1px;
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.capability-list b {
+  display: block;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.capability-list p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.brand-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 72px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  color: #64748b;
+  font-size: 11px;
+}
+
+/* ── 右侧登录卡 ── */
+.form-panel {
+  background: #ffffff;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 16px;
+  padding: 40px 40px 28px;
+  box-shadow: 0 24px 80px rgba(2, 6, 23, 0.45);
+}
+.form-head {
+  margin-bottom: 28px;
+}
+.form-head .eyebrow {
+  color: #2563eb;
+}
+.form-head h2 {
+  margin: 10px 0 6px;
+  color: #0f172a;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.form-sub {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+.form-panel :deep(.el-form-item) {
   margin-bottom: 18px;
 }
-.sheep {
-  width: 104px;
-  height: 88px;
-  animation: hop 2.6s ease-in-out infinite;
+.form-panel :deep(.el-input__wrapper) {
+  padding: 2px 14px;
+  background: #f8fafc;
+  box-shadow: 0 0 0 1px #e2e8f0 inset;
 }
-@keyframes hop {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+.form-panel :deep(.el-input__wrapper.is-focus) {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #2563eb inset;
 }
-.login-head h2 {
-  margin: 4px 0 6px;
-  font-size: 24px;
-  font-weight: 800;
-  color: #2f6f2f;
-  letter-spacing: 1px;
+.form-panel :deep(.el-input__inner) {
+  height: 42px;
+  color: #0f172a;
 }
-.slogan {
-  margin: 0;
-  font-size: 13px;
-  color: #7a8b7a;
+.form-panel :deep(.el-input__prefix) {
+  color: #94a3b8;
 }
-
-.go-btn {
+.login-btn {
   width: 100%;
-  height: 46px;
-  font-size: 17px;
-  font-weight: 700;
-  color: #fff;
+  height: 44px;
+  margin-top: 6px;
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #7ed957 0%, #4caf3f 100%);
-  box-shadow: 0 6px 0 #3c8c31;
-  transition: transform 0.12s ease;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  transition: background 0.15s ease;
 }
-.go-btn:hover {
-  transform: translateY(-2px);
-  color: #fff;
-  background: linear-gradient(180deg, #8fe468 0%, #55ba46 100%);
+.login-btn:hover,
+.login-btn:focus {
+  background: #1d4ed8;
+  color: #ffffff;
 }
-.go-btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 #3c8c31;
+.form-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid #eef2f7;
+  color: #64748b;
+  font-size: 11px;
+}
+.form-version {
+  font-variant-numeric: tabular-nums;
+}
+.copyright {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
 }
 
-/* 手机端缩小装饰与标题 */
-@media (max-width: 768px) {
-  .sun {
-    top: 24px;
-    right: 24px;
-    width: 76px;
-    height: 76px;
+/* ── 窄屏 ── */
+@media (max-width: 960px) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    max-width: 460px;
   }
-  .hills {
-    height: 26vh;
+  .brand-panel {
+    align-items: flex-start;
   }
-  .login-head h2 {
-    font-size: 20px;
+  .brand-top {
+    margin-bottom: 0;
   }
-  .sheep {
-    width: 84px;
-    height: 72px;
+  .brand-copy,
+  .capability-list,
+  .brand-foot {
+    display: none;
   }
-  .slogan {
-    font-size: 12px;
+  .form-panel {
+    padding: 32px 26px 24px;
+  }
+  .copyright {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .login-page {
+    padding: 24px 16px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-dept {
+    font-size: 13px;
+  }
+  .form-panel {
+    padding: 26px 20px 20px;
+  }
+  .form-head h2 {
+    font-size: 23px;
   }
 }
 </style>

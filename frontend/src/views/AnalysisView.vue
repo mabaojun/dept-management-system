@@ -21,6 +21,12 @@ const generating = ref(false)
 const active = ref<ReviewOut | null>(null)
 
 const userMap = ref<Record<number, string>>({})
+const statusLabel: Record<string, string> = {
+  todo: '待开始',
+  in_progress: '进行中',
+  done: '已完成',
+  blocked: '阻塞',
+}
 
 async function reload() {
   loading.value = true
@@ -40,7 +46,7 @@ async function generate() {
       month: month.value,
       user_id: auth.isManager ? targetUser.value : undefined,
     })
-    ElMessage.success('诸葛先生的参考意见出炉啦～')
+    ElMessage.success('月度绩效参考已生成')
     active.value = review
     await reload()
   } finally {
@@ -65,7 +71,7 @@ onMounted(async () => {
       :closable="false"
       class="page-card"
       title="AI 输出为绩效参考意见，不是最终考核结论；最终评分权在部门管理者。"
-      description="若日志涉及不熟悉的业务流程（如某类签约流程），AI 会提示补充流程说明（步骤、文件、紧迫性），补全后可在后续版本启用自动评分。"
+      description="若日志涉及不熟悉的业务流程（如某类签约流程），AI 会提示补充流程说明（步骤、文件、紧迫性），补全后可提升参考意见的针对性。"
     />
 
     <div class="toolbar">
@@ -79,7 +85,7 @@ onMounted(async () => {
       >
         <el-option v-for="u in users" :key="u.id" :label="u.name" :value="u.id" />
       </el-select>
-      <el-button type="primary" :loading="generating" @click="generate">请诸葛先生出一份参考意见</el-button>
+      <el-button type="primary" :loading="generating" @click="generate">生成月度绩效参考</el-button>
     </div>
 
     <el-row :gutter="16">
@@ -112,14 +118,14 @@ onMounted(async () => {
             <p style="margin: 0 0 16px">{{ active.content.summary }}</p>
 
             <h4 style="margin: 0 0 8px">评分参考</h4>
-            <el-tag type="warning" size="large" effect="plain">{{ active.content.score_reference }}</el-tag>
+            <el-tag type="primary" size="large" effect="plain">{{ active.content.score_reference }}</el-tag>
 
             <template v-if="active.content.task_comments?.length">
               <h4 style="margin: 16px 0 8px">任务逐项评定</h4>
               <div v-for="(t, i) in active.content.task_comments" :key="i" class="task-comment">
                 <div class="task-comment-head">
                   <strong>{{ t.title }}</strong>
-                  <el-tag size="small" effect="plain">{{ t.status }}</el-tag>
+                  <el-tag size="small" effect="plain">{{ statusLabel[t.status] ?? t.status }}</el-tag>
                 </div>
                 <div class="muted">进展：{{ t.progress_review }}</div>
                 <div class="muted">更新：{{ t.update_frequency }}</div>
@@ -157,11 +163,11 @@ onMounted(async () => {
   border: 1px solid transparent;
 }
 .review-item:hover {
-  background: var(--grass-soft, #eaf2e0);
+  background: var(--app-surface-2);
 }
 .review-item.active {
-  background: var(--grass-soft, #eaf2e0);
-  border-color: var(--el-color-primary-light-7, #ccdcba);
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-7);
 }
 .point-list {
   margin: 0;
@@ -171,8 +177,8 @@ onMounted(async () => {
 .task-comment {
   padding: 8px 10px;
   margin-bottom: 6px;
-  border-left: 3px solid var(--el-color-warning-light-5, #e6d3a6);
-  background: var(--el-fill-color-lighter, #fafafa);
+  border-left: 3px solid var(--app-primary);
+  background: var(--app-surface-2);
   line-height: 1.8;
 }
 .task-comment-head {
