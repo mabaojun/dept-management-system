@@ -67,6 +67,8 @@ PACKAGE_DIR=. ./scripts/package.sh
 包内**包含**：全部源码、`docker-compose.yml`、`seed/dev.db`、`VERSION`、`.env`（LLM 密钥随包分发，走 scp 加密传输；服务器解压后 compose 自动读取，**不要在公网网页端提交密钥**）。
 包内**不包含**：`node_modules`、`.venv`、构建产物、`.git`、`backend/dev.db`（开发库本体）。
 
+> `.env` 中**必须**包含 `SECRET_KEY`（随机串，≥32 字节）：compose 取不到时会回退到 `change-me`，任何人都能伪造 JWT。打包用的根 `.env` 已包含；服务器升级时以升级前备份的 `.env` 为准，不要被旧包覆盖。
+
 > 注意：`.env` 中**禁止**配置 `DATABASE_URL`，否则会覆盖 compose 默认值 `sqlite:////data/dev.db`，导致数据不落数据卷。LLM 配置优先级：网页设置（DB）> `.env`；只要从未在网页保存过 API Key，`.env` 即为生效配置。
 
 ## 4. 服务器升级流程（标准 7 步）
