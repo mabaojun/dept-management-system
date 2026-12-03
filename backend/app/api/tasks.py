@@ -80,15 +80,15 @@ def create_task(
     """
     if body.priority not in VALID_PRIORITY:
         raise HTTPException(status_code=400, detail="无效的优先级")
-    difficulty = {f: getattr(body, f) for f in DIFFICULTY_FIELDS}
-    _check_difficulty(difficulty)
+    difficulty_values = {f: getattr(body, f) for f in DIFFICULTY_FIELDS}
+    _check_difficulty(difficulty_values)
     # 成员（非管理侧）只能给自己建任务
     assignee_id = body.assignee_id if user.role in MANAGEMENT_ROLES else user.id
     if db.get(User, assignee_id) is None:
         raise HTTPException(status_code=400, detail="负责人不存在")
     # 难度仅管理侧可评：成员自建任务一律使用默认 3 分，避免自评放水
     if user.role not in MANAGEMENT_ROLES:
-        difficulty = {f: 3 for f in DIFFICULTY_FIELDS}
+        difficulty_values = {f: 3 for f in DIFFICULTY_FIELDS}
     # 协作人去重，且不与负责人重复
     collaborator_ids = [
         cid for cid in dict.fromkeys(body.collaborator_ids) if cid != assignee_id
@@ -98,22 +98,24 @@ def create_task(
             raise HTTPException(status_code=400, detail="协作人不存在")
 
     base = body.model_dump(exclude={"collaborator_ids", "assignee_id", *DIFFICULTY_FIELDS})
-    base.update(difficulty)
+    base.update(difficulty_values)
     tasks = [
         Task(**base, assignee_id=rid, creator_id=user.id)
         for rid in (assignee_id, *collaborator_ids)
     ]
     db.add_all(tasks)
-    db.commit()
-    for t in tasks:
-        db.refresh(t)
+    # 先 flush 拿到自增 id，人工难度基线在同一事务内写入，最后统一提交：
+    # 任一步失败都整体回滚，避免「提示失败但任务已入库」导致重复建任务。
+    db.flush()
     # 管理侧显式调整过难度 → 记为人工基线；仍为默认 3/3/3 的任务留待 AI 按进展核算
     if user.role in MANAGEMENT_ROLES and any(
         getattr(t, f) != 3 for t in tasks for f in DIFFICULTY_FIELDS
     ):
         for t in tasks:
             difficulty.record_manual(db, t, operator=user.name)
-        db.commit()
+    db.commit()
+    for t in tasks:
+        db.refresh(t)
     return tasks
 
 

@@ -48,6 +48,8 @@ const priorityTag: Record<string, string> = { urgent: 'danger', high: 'warning',
 // 创建/编辑对话框
 const dialogVisible = ref(false)
 const editing = ref<TaskOut | null>(null)
+// 提交中锁定按钮：接口返回慢时连续点击会重复建任务
+const submitting = ref(false)
 const form = ref({
   title: '',
   description: '',
@@ -216,6 +218,7 @@ function openEdit(task: TaskOut) {
 }
 
 async function submitForm() {
+  if (submitting.value) return
   if (!form.value.title.trim()) return ElMessage.warning('请填写任务标题')
   if (!editing.value && !form.value.assignee_id) return ElMessage.warning('请选择负责人')
   const body: Record<string, unknown> = {
@@ -232,17 +235,22 @@ async function submitForm() {
     body.difficulty_cross_dept = form.value.difficulty_cross_dept
     body.difficulty_client = form.value.difficulty_client
   }
-  if (editing.value) {
-    delete body.collaborator_ids
-    await updateTask(editing.value.id, body)
-    ElMessage.success('任务已更新')
-  } else {
-    const created = await createTask(body as never)
-    const n = created.length
-    ElMessage.success(n > 1 ? `任务已创建，负责人与协作人共生成 ${n} 条独立任务` : '任务已创建')
+  submitting.value = true
+  try {
+    if (editing.value) {
+      delete body.collaborator_ids
+      await updateTask(editing.value.id, body)
+      ElMessage.success('任务已更新')
+    } else {
+      const created = await createTask(body as never)
+      const n = created.length
+      ElMessage.success(n > 1 ? `任务已创建，负责人与协作人共生成 ${n} 条独立任务` : '任务已创建')
+    }
+    dialogVisible.value = false
+    reload()
+  } finally {
+    submitting.value = false
   }
-  dialogVisible.value = false
-  reload()
 }
 
 async function changeStatus(task: TaskOut, status: string) {
@@ -566,7 +574,7 @@ onMounted(async () => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm">确定</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">确定</el-button>
       </template>
     </el-dialog>
   </div>

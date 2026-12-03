@@ -53,16 +53,16 @@ ssh -q -o BatchMode=yes -o ConnectTimeout=8 root@43.142.109.125 'hostname'
 
 网络：`bmms_default`、`opt_default`、`bridge`、`host`、`none`。
 
-2026-11-30 升级后：前端容器重建于 `2026-11-30T03:37:22Z`（本地 11:37），后端容器重建于 `2026-11-30T03:37:15Z`（本地 11:37），版本 **v0.7.1**；重启策略保持 **`unless-stopped`**。
+2026-12-03 升级后：后端容器重建于 `2026-12-03T03:13:02Z`（本地 11:13），前端容器重建于 `2026-12-03T03:13:10Z`（本地 11:13），版本 **v0.7.2**；重启策略保持 **`unless-stopped`**。上次 v0.7.1 为 2026-11-30 11:37 部署。
 
 ## 4. 部署目录与版本
 
 | 项 | 值 |
 |---|---|
 | 部署目录 | `/bumenguanli/bmms` |
-| 版本 | **`VERSION=0.7.1`**（2026-11-30 升级完成） |
-| 包存档 | `/bumenguanli/releases`：v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 / **v0.7.1** |
-| 数据库备份 | `/bumenguanli/db-backup-*.db`：2026-09-29、2026-09-30、2026-10-13、2026-11-16、2026-11-18 17:23；**完整备份 `/bumenguanli/backups/20261130-1135/`（464K DB + `.env` 600 + compose + 附件目录）** |
+| 版本 | **`VERSION=0.7.2`**（2026-12-03 升级完成） |
+| 包存档 | `/bumenguanli/releases`：v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 / v0.7.1 / **v0.7.2** |
+| 数据库备份 | `/bumenguanli/db-backup-*.db`：2026-09-29、2026-09-30、2026-10-13、2026-11-16、2026-11-18 17:23、2026-12-03 11:09；**完整备份 `/bumenguanli/backups/20261203-1112/`（540K DB + `.env` 600 + compose + VERSION + 附件）**，上一版 `/bumenguanli/backups/20261130-1135/` |
 | `.env` | 仅 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 三项（Key 已配置，值不外显） |
 | 目录杂项 | 含 macOS `._*` AppleDouble 文件（打包时产生，无害但可清理） |
 
@@ -105,6 +105,7 @@ ssh -q -o BatchMode=yes -o ConnectTimeout=8 root@43.142.109.125 'hostname'
 
 | 优先级 | 事项 | 建议 |
 |---|---|---|
+| 已完成 | v0.7.2 已部署 | 2026-12-03 升级完成；修复管理侧新建任务 500（难度变量遮蔽）、建任务单事务、前端提交防重；公网实测非默认难度建任务 201 并留 manual 难度记录；数据完整保留 |
 | 已完成 | v0.7.1 已部署 | 2026-11-30 升级完成；品牌更名、系统头像、专业科技风 UI、移动端卡片流；数据与 API 配置完整保留 |
 | 已完成 | v0.7.0 已部署 | 2026-11-18 升级完成；46 项任务全部 AI 难度核算；毕泗欣账号已清理、任务转邱金宝 |
 | 已完成 | 开机自启 | `restart: unless-stopped` 已生效（backend/frontend 均核实） |
@@ -155,6 +156,7 @@ ssh -q root@43.142.109.125 'docker run --rm -v bmms_backend-data:/data:ro -v /bu
 
 ## 9. 待办
 
+- [x] v0.7.2 升级（完整备份 → 上传 → 解压 → 恢复 `.env` → 重建 → 验证，2026-12-03 完成）
 - [x] v0.7.1 升级（完整备份 → 上传 → 解压 → 恢复 `.env` → 重建 → 验证，2026-11-30 完成）
 - [x] v0.7.0 升级（备份 → 上传 → 解压 → 重建 → 验证，2026-11-18 完成）
 - [x] 清理毕泗欣账号，任务转移至邱金宝（2026-11-18）
@@ -171,6 +173,8 @@ ssh -q root@43.142.109.125 'docker run --rm -v bmms_backend-data:/data:ro -v /bu
 
 | 时间 | 事项 |
 |---|---|
+| 2026-12-03 11:14 | 升级 v0.7.2 并部署（包 bmms-v0.7.2-20261203.tar.gz）：升级前完整备份 /bumenguanli/backups/20261203-1112（dev.db 540K + .env + compose + VERSION + 附件）；解压后恢复线上 .env（SHA256 与备份一致，600）；docker compose up -d --build 重建 backend/frontend；公网 /api/health ok、VERSION=0.7.2、容器内代码已含 difficulty_values 修复；容器内实测管理侧非默认难度建任务返回 201 且留 manual 难度记录（测试任务已删）；数据核对 users 5 / tasks 62 / reports 22 / knowledge 5 / performance 15 / change_logs 183 / difficulty 170 与升级前一致 |
+| 2026-12-03 11:09 | 排查新建任务 500 并清理重复数据：根因为 create_task 局部变量 difficulty 遮蔽同名模块（管理侧设非 3 分难度必 500）；删除 21 条重复任务「FDE 培训」（id 64–84，保留 85）及其 21 条难度留痕，删前完整备份 db-backup-20261203-1109.db；代码修复仅在本地，未部署线上 |
 | 2026-11-30 11:38 | v0.7.1 部署完成：公网 8080 健康、标题为新名称、头像/favicon 200；DB 完整性 ok，users 5 / tasks 55 / logs 166 / reports 20 / knowledge 5 全部保留；.env SHA256 与备份一致（600）；容器均 Up。 |
 | 2026-11-30 11:37 | 升级 v0.7.1 并部署（包 bmms-v0.7.1-20261130.tar.gz）；升级前完整备份 `/bumenguanli/backups/20261130-1135`；恢复线上 `.env`（SHA256 与备份一致，600）；DB 完整性 ok；users 5 / tasks 55 / logs 166 / reports 20 / knowledge 5 全部保留；公网健康、标题、头像、favicon 验证通过 |
 | 2026-11-30 11:35 | 2026-11-30 升级 v0.7.1 前备份完成：/bumenguanli/backups/20261130-1135（dev.db 464K、.env 600、compose、uploads）；DB integrity ok；users 5 / tasks 55 / knowledge 5。升级内容：品牌更名、系统头像、专业科技风 UI、移动端卡片流。 |

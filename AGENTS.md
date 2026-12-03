@@ -1,7 +1,7 @@
 # 联通部门管理系统 — 项目工作说明（AGENTS.md）
 
 > 本文件由 DSH 在会话中自动加载，是接手本项目的**第一入口**。
-> 最近核对：2026-11-30 ｜ 版本 `VERSION` = 0.7.1 ｜ 本地环境已实测可启动。
+> 最近核对：2026-12-03 ｜ 版本 `VERSION` = 0.7.2 ｜ 本地环境已实测可启动。
 > 更完整的文档地图见 [docs/README.md](docs/README.md)。
 
 ## 1. 项目是什么
@@ -53,7 +53,7 @@ cd frontend && npm run build   # 前端类型检查 + 构建（发版前必过�
 | 本地开发账号 | `admin` / `admin123` | 已实测；线上密码勿复用 |
 | 本机工具链 | Python 3.13.9、Node 24.18.1、npm 11.16.0；**未安装 Docker** | Docker 构建只能在服务器验证 |
 | 服务器 SSH | 大工测试已免密；大工高性能（122）已扫码并免密；82 吊车暂不接入 | 统一走 `server-ops` / `servers/registry.json`，变更需确认 |
-| 线上部署 | 目录 `/bumenguanli/bmms`、包存档 `/bumenguanli/releases`、卷 `bmms_backend-data`；**线上版本 v0.7.1（2026-11-30 升级，restart=unless-stopped）** | 详见 [DEPLOY.md](DEPLOY.md)、[docs/服务器清单.md](docs/服务器清单.md) |
+| 线上部署 | 目录 `/bumenguanli/bmms`、包存档 `/bumenguanli/releases`、卷 `bmms_backend-data`；**线上版本 v0.7.2（2026-12-03 升级，restart=unless-stopped）** | 详见 [DEPLOY.md](DEPLOY.md)、[docs/服务器清单.md](docs/服务器清单.md) |
 
 ## 5. 目录速览
 

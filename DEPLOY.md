@@ -23,11 +23,11 @@
 | 项 | 现状 |
 |---|---|
 | 主机 | `43.142.109.125` / `VM-0-11-ubuntu` / Ubuntu 24.04.4 LTS / 2 核 1.9G 内存 / 40G 磁盘（用 32%） |
-| 项目版本 | **v0.7.1**（2026-11-30 升级完成） |
+| 项目版本 | **v0.7.2**（2026-12-03 升级完成） |
 | 项目容器 | `bmms-backend-1`、`bmms-frontend-1`，restart=`unless-stopped` |
 | 同机其他容器 | `opt-backend-1`(8000)、`opt-db-1`(127.0.0.1:5432)、`portainer`(9443)——**不得 stop/down/rm** |
-| 回滚包 | `releases` 现有 v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 / v0.7.1 |
-| 备份 | `/bumenguanli/backups/20261130-1135/`（v0.7.1 升级前完整备份：`dev.db`、`.env`、`docker-compose.yml`、`uploads.tar.gz`、`SHA256SUMS`） |
+| 回滚包 | `releases` 现有 v0.3.0 / v0.4.0 / v0.4.1 / v0.5.0 / v0.6.0 / v0.7.0 / v0.7.1 / v0.7.2 |
+| 备份 | `/bumenguanli/backups/20261203-*`（v0.7.2 升级前完整备份：`dev.db`、`.env`、`docker-compose.yml`、`uploads.tar.gz`、`SHA256SUMS`） |
 
 > **健康检查坑**：服务器有 `YJ-FIREWALL-INPUT` geo 规则，宿主机 `curl 127.0.0.1:8080/9000` 会被 DROP 超时；请用 `./scripts/server_ops.py status dagong-test`、容器内请求或公网 `http://43.142.109.125:8080/api/health`，不要据此判断服务挂了。
 
